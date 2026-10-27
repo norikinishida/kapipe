@@ -1,3 +1,4 @@
-datasets
+datasets==3.6.0
+pyarrow==19.0.1
 wikiextractor==3.0.8
 pyeda==0.29.0
