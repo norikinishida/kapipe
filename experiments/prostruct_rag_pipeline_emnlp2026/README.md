@@ -2,7 +2,7 @@
 
 This directory provides the codebase used in the ProStruct-RAG experiments in the following paper:
 
-- Nishida et al., EMNLP 2026, Beyond Retrieval: Structuring Evolving and Inconsistent External Knowledge with Proposition Relations for RAG. (to appear)
+- [Nishida et al., EMNLP 2026, Beyond Retrieval: Structuring Evolving and Inconsistent External Knowledge with Proposition Relations for RAG.](https://aclanthology.org/2026.emnlp-main.294/)
 
 ## Step 1. Installation
 

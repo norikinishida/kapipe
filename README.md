@@ -2,9 +2,9 @@
 
 # KAPipe
 
-![An overview of KAPipe](./images/knowledge_access_foundation_overview_figure002.png)
+![An overview of KAPipe](./images/knowledge_access_systems_overview_figure002.png)
 
-**KAPipe** is a research-oriented modular framework for investigating *knowledge access foundations*, which aim to enable people and AI systems to access reliable knowledge.
+**KAPipe** is a research-oriented modular framework for investigating knowledge access systems, which aim to enable people and AI to access reliable knowledge.
 
 Specifically, KAPipe organizes knowledge processing into four stages:
 
@@ -15,13 +15,13 @@ Specifically, KAPipe organizes knowledge processing into four stages:
 
 For each stage, KAPipe provides reusable *components* that implement specific approaches.
 For example, KAPipe provides Document-level Relation Extraction and Proposition Extraction components for extraction, and Passage Retrieval and Graph Retrieval components for retrieval.
-Together, these components serve as building blocks for knowledge access foundations.
+Together, these components serve as building blocks for knowledge access systems.
 
 **Note:** KAPipe is designed for research and experimentation rather than production use. It is under active development and may introduce breaking changes without prior notice.
 
 KAPipe is used in the following papers:
 
-- Nishida et al., EMNLP 2026, **Beyond Retrieval: Structuring Evolving and Inconsistent External Knowledge with Proposition Relations for RAG**. (to appear)
+- [Nishida et al., EMNLP 2026, **Beyond Retrieval: Structuring Evolving and Inconsistent External Knowledge with Proposition Relations for RAG**.](https://aclanthology.org/2026.emnlp-main.294/)
 
 ![An example of ProStruct-RAG](./images/nishida_et_al_emnlp_2026.png)
 
