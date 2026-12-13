@@ -40,10 +40,6 @@ from kapipe.graph_retrieval import (
     BaseGraphRetriever,
     GraphRetriever,
 )
-from kapipe.context_formatting import (
-    BaseContextFormatter,
-    GraphVerbalizer,
-)
 from kapipe.qa import (
     BaseQA,
     LLMQA,
@@ -243,11 +239,6 @@ def main(args: argparse.Namespace) -> None:
         graph_retrieval_config=config["graph_retrieval"],
     )
 
-    # Instantiate the Context Formatting component
-    context_formatting = instantiate_context_formatting_component(
-        context_formatting_config=config["context_formatting"],
-    )
-
     # Instantiate the QA component
     qa, loaded_llm_map = instantiate_qa_component(
         qa_config=config["qa"],
@@ -263,7 +254,6 @@ def main(args: argparse.Namespace) -> None:
         passage_graph_construction=passage_graph_construction,
         passage_retrieval=passage_retrieval,
         graph_retrieval=graph_retrieval,
-        context_formatting=context_formatting,
         qa=qa,
     )
 
@@ -347,6 +337,7 @@ def main(args: argparse.Namespace) -> None:
             hop_size=config["graph_retrieval"]["hop_size"],
             # Pipeline-specific arguments
             remove_same_timestamp_updates=True,
+            use_timestamp_for_verbalization=True,
             append_question_timestamp=True,
             # Batch API
             batch_mode=batch_mode,
@@ -651,24 +642,6 @@ def instantiate_graph_retrieval_component(
         )
 
     return graph_retrieval
-
-
-def instantiate_context_formatting_component(
-    context_formatting_config: dict[str, Any],
-) -> BaseContextFormatter:
-
-    # Instantiate the Context Formatting component
-    if context_formatting_config["method_name"] == "graph_verbalizer":
-        context_formatting: BaseContextFormatter = GraphVerbalizer(
-            use_timestamp=context_formatting_config["use_timestamp"],
-        )
-    else:
-        raise ValueError(
-            "Unknown Context Formatting method: "
-            f"{context_formatting_config['method_name']}"
-        )
-
-    return context_formatting
 
 
 def instantiate_qa_component(

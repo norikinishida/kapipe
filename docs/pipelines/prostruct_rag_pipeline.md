@@ -45,7 +45,7 @@ Anchor propositions (input)
 Neighborhood nodes and edges (output)
 
 Neighborhood nodes and edges (input)
-↓ Context Formatting
+↓ Graph verbalization (pipeline-specific processing)
 Structured textual context (output)
 
 Question and Structured textual context (input)
@@ -64,7 +64,6 @@ Answer (output)
 | `passage_graph_construction` | [Passage Graph Construction](../components/passage_graph_construction.md) | Indexing |
 | `passage_retrieval` | [Passage Retrieval](../components/passage_retrieval.md) | Indexing and inference |
 | `graph_retrieval` | [Graph Retrieval](../components/graph_retrieval.md) | Inference |
-| `context_formatting` | [Context Formatting](../components/context_formatting.md) | Inference |
 | `qa` | [Question Answering](../components/qa.md) | Inference |
 
 All constructor arguments must be specified.
@@ -92,7 +91,6 @@ proposition_relation_refinement = ...
 passage_graph_construction = ...
 passage_retrieval = ...
 graph_retrieval = ...
-context_formatting = ...
 qa = ...
 
 # Instantiate the ProStruct-RAG pipeline
@@ -104,7 +102,6 @@ prostruct_rag = ProStructRAGPipeline(
     passage_graph_construction=passage_graph_construction,
     passage_retrieval=passage_retrieval,
     graph_retrieval=graph_retrieval,
-    context_formatting=context_formatting,
     qa=qa,
 )
 ```
@@ -246,19 +243,21 @@ result_questions = prostruct_rag.infer(
     top_k=10,
     hop_size=1,
     remove_same_timestamp_updates=True,
+    use_timestamp_for_verbalization=True,
     append_question_timestamp=True,
 )
 ```
 
 `top_k` controls the number of anchor propositions returned by Passage Retrieval.
 `hop_size` controls neighborhood expansion during Graph Retrieval.
-If `remove_same_timestamp_updates` is `True`, `updates` edges whose head and tail timestamps are equal are excluded from Context Formatting.
+If `remove_same_timestamp_updates` is `True`, `updates` edges whose head and tail timestamps are equal are excluded from graph verbalization.
+If `use_timestamp_for_verbalization` is `True` (the default), every retrieved node must contain a `timestamp`. Timestamps are included below proposition labels and beside references to other propositions. If it is `False`, timestamps are not included in the verbalized text.
 If `append_question_timestamp` is `True`, the input question must contain a `timestamp`. The timestamp is appended to the question text as `(Date: <timestamp>)` before Question Answering.
 
 ### Use the OpenAI Batch API During Inference:
 
 When the Question Answering component is `LLMQA` backed by `OpenAILLM`, inference can submit and fetch answer-generation requests through the OpenAI Batch API.
-Passage Retrieval, Graph Retrieval, and Context Formatting still run during both calls.
+Passage Retrieval, Graph Retrieval, and pipeline-internal graph verbalization still run during both calls.
 
 ```python
 # Submit requests for inference
@@ -305,9 +304,10 @@ The output preserves the fields returned by the Question Answering component and
 
 | Field | Description |
 |---|---|
-| `anchor_contexts` | Propositions returned by Passage Retrieval |
-| `graph_contexts` | Nodes and edges returned by Graph Retrieval |
-| `formatted_contexts` | Graph content converted into a textual QA context with passage key `<question_key>/context#0000` |
+| `contexts` | Contexts passed to the Question Answering component |
+| `anchor_propositions` | Propositions returned by Passage Retrieval |
+| `nodes` | Nodes returned by Graph Retrieval |
+| `edges` | Edges returned by Graph Retrieval |
 
 The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
 
