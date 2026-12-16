@@ -10,7 +10,7 @@ import networkx as nx
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import ContextsForOneExample, Passage, Question
+from ..datatypes import Passage, PassagesForOneExample, Question
 from ..graph_retrieval.base import BaseGraphRetriever
 from ..passage_graph_construction.base import BasePassageGraphConstructor
 from ..passage_retrieval.base import BasePassageRetriever
@@ -611,7 +611,7 @@ class ProStructRAGPipeline:
         anchor_propositions_list: list[list[Passage]] = []
         nodes_list: list[list[dict[str, Any]]] = []
         edges_list: list[list[dict[str, Any]]] = []
-        contexts: list[ContextsForOneExample] = []
+        passages_for_questions: list[PassagesForOneExample] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             #################################
@@ -659,23 +659,23 @@ class ProStructRAGPipeline:
                             continue
                 filtered_edges.append(edge)
 
-            # Format the contexts for the current question
+            # Format the subgraph for the current question
             context_text: str = self._verbalize_graph(
                 nodes=nodes,
                 edges=filtered_edges,
                 use_timestamp_for_verbalization=use_timestamp_for_verbalization,
             )
-            contexts_for_q: ContextsForOneExample = {
+            passages_for_question: PassagesForOneExample = {
                 "question_key": question["question_key"],
-                "contexts": None,
+                "passages": None,
             }
-            contexts_for_q["contexts"] = [
+            passages_for_question["passages"] = [
                 {
                     "passage_key": f"{question['question_key']}/context#0000",
                     "text": context_text,
                 }
             ]
-            contexts.append(contexts_for_q)
+            passages_for_questions.append(passages_for_question)
 
             # Add the query date using the ProStruct-RAG representation
             question_with_time: Question = copy.deepcopy(question)
@@ -695,28 +695,28 @@ class ProStructRAGPipeline:
             results: list[Question] = []
             for (
                 question_with_time,
-                contexts_for_q,
                 anchor_propositions,
                 nodes,
-                edges
+                edges,
+                passages_for_question,
             ) in zip(
                 question_with_time_list,
-                contexts, 
                 anchor_propositions_list,
                 nodes_list,
-                edges_list
+                edges_list,
+                passages_for_questions,
             ):
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question_with_time,
-                    contexts_for_question=contexts_for_q,
+                    passages_for_question=passages_for_question,
                 )
 
                 # Preserve intermediate results
-                result["contexts"] = contexts_for_q["contexts"]
                 result["anchor_propositions"] = anchor_propositions
                 result["nodes"] = nodes
                 result["edges"] = edges
+                result["passages"] = passages_for_question["passages"]
 
                 results.append(result)
 
@@ -724,7 +724,7 @@ class ProStructRAGPipeline:
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=question_with_time_list,
-                contexts=contexts,
+                passages_for_questions=passages_for_questions,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -740,28 +740,28 @@ class ProStructRAGPipeline:
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=question_with_time_list,
-                contexts=contexts,
+                passages_for_questions=passages_for_questions,
                 batch_ids=batch_ids
             )
 
             # Preserve intermediate results
             for (
                 result,
-                contexts_for_q,
                 anchor_propositions,
                 nodes,
-                edges
+                edges,
+                passages_for_question,
             ) in zip(
                 results,
-                contexts,
                 anchor_propositions_list,
                 nodes_list,
-                edges_list
+                edges_list,
+                passages_for_questions,
             ):
-                result["contexts"] = contexts_for_q["contexts"]
                 result["anchor_propositions"] = anchor_propositions
                 result["nodes"] = nodes
                 result["edges"] = edges
+                result["passages"] = passages_for_question["passages"]
         else:
             raise ValueError(
                 f"Invalid batch_mode: {batch_mode}. "

@@ -65,7 +65,7 @@ class LLMBasedReportGenerator(BaseReportGenerator):
         if parse_generated_text_fn is None:
             parse_generated_text_fn = parse_generated_text
 
-        # Save the context for later use
+        # Save the graph and report-generation settings for later use
         self.graph = graph
         self.node_attr_keys = node_attr_keys
         self.edge_attr_keys = edge_attr_keys

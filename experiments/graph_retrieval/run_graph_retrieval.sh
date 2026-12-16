@@ -18,7 +18,7 @@ CONFIG_NAME=hop1_temporal
 
 # Input Data
 INPUT_GRAPH=${STORAGE_DATA}/examples/misc/graph.graphml
-INPUT_ANCHOR_CONTEXTS=${STORAGE_DATA}/examples/qa/questions.contexts.json
+INPUT_ANCHOR_PASSAGES=${STORAGE_DATA}/examples/qa/questions.passages.json
 
 # Output Path
 RESULTS_DIR=${STORAGE_RESULTS}
@@ -33,6 +33,6 @@ python run_graph_retrieval.py \
     --config_path ${CONFIG_PATH} \
     --config_name ${CONFIG_NAME} \
     --input_graph ${INPUT_GRAPH} \
-    --input_anchor_contexts ${INPUT_ANCHOR_CONTEXTS} \
+    --input_anchor_passages ${INPUT_ANCHOR_PASSAGES} \
     --results_dir ${RESULTS_DIR} \
     --prefix ${MYPREFIX}

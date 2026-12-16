@@ -2,24 +2,20 @@
 
 # KAPipe
 
-![An overview of KAPipe](./images/knowledge_access_systems_overview_figure002.png)
+![An overview of KAPipe](./images/knowledge_foundation_overview_figure002.png)
 
-**KAPipe** is a research-oriented modular framework for investigating knowledge access systems, which aim to enable people and AI to access reliable knowledge.
-
-Specifically, KAPipe organizes knowledge processing into four stages:
+**KAPipe** is a research repository for investigating knowledge acquisition pipelines:
 
 1. **Extraction**: extracting knowledge units and their relations from unstructured data.
-2. **Organization**: organizing extracted knowledge into coherent structures such as knowledge graphs.
+2. **Organization**: structuring and managing knowledge, for example by building and maintaining knowledge graphs.
 3. **Retrieval**: retrieving relevant knowledge for a given request.
-4. **Utilization**: using retrieved knowledge to solve downstream tasks such as question answering.
+4. **Utilization**: using retrieved knowledge to solve downstream tasks.
 
-For each stage, KAPipe provides reusable *components* that implement specific approaches.
-For example, KAPipe provides Document-level Relation Extraction and Proposition Extraction components for extraction, and Passage Retrieval and Graph Retrieval components for retrieval.
-Together, these components serve as building blocks for knowledge access systems.
+KAPipe provides reusable *components* that implement specific methods for each stage (extraction, organization, retrieval, and utilization). Together, these components serve as building blocks for a knowledge foundation system that enables humans and AI to access reliable knowledge.
 
 **Note:** KAPipe is designed for research and experimentation rather than production use. It is under active development and may introduce breaking changes without prior notice.
 
-KAPipe is used in the following papers:
+KAPipe was used in the following papers:
 
 - [Nishida et al., EMNLP 2026, **Beyond Retrieval: Structuring Evolving and Inconsistent External Knowledge with Proposition Relations for RAG**.](https://aclanthology.org/2026.emnlp-main.294/)
 
@@ -93,7 +89,9 @@ A Tool can wrap a KAPipe component or any other callable function.
 
 ## Quickstart
 
-### Example 1
+The examples below use sample data included in this repository. Clone the repository as shown in the installation instructions, and follow the environment setup instructions linked in each example.
+
+### Example 1 (RAG)
 
 This example shows how to instantiate Passage Retrieval and QA components and run Retrieval-Augmented Generation (RAG).
 
@@ -148,19 +146,19 @@ for question in questions:
     )[0]
 
     # Wrap retrieved passages in the QA input format
-    contexts_for_question = {
+    passages_for_question = {
         "question_key": question["question_key"],
-        "contexts": retrieved_passages,
+        "passages": retrieved_passages,
     }
 
     # Generate an answer
     answer = qa.answer(
         question=question,
-        contexts_for_question=contexts_for_question,
+        passages_for_question=passages_for_question,
     )
 
-    # Preserve retrieved contexts
-    answer["contexts"] = retrieved_passages
+    # Preserve retrieved passages
+    answer["passages"] = retrieved_passages
 
     answers.append(answer)
 
@@ -168,7 +166,7 @@ for question in questions:
 utils.write_json("./predictions.json", answers)
 ```
 
-### Example 2
+### Example 2 (Graph-based RAG)
 
 This example shows how to instantiate `GraphRAGPipeline`, structure knowledge, and run inference with GraphRAG.
 

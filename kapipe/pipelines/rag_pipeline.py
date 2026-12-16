@@ -7,7 +7,7 @@ from typing import Any
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import ContextsForOneExample, Passage, Question
+from ..datatypes import Passage, PassagesForOneExample, Question
 from ..passage_retrieval.base import BasePassageRetriever
 from ..qa.base import BaseQA
 
@@ -89,8 +89,8 @@ class RAGPipeline:
     ) -> list[Question] | None:
         """Retrieve passages for each question and generate answers."""
 
-        # Retrieve contexts for each question
-        contexts_list: list[ContextsForOneExample] = []
+        # Retrieve passages for each question
+        passages_for_questions: list[PassagesForOneExample] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             ######################################
@@ -103,12 +103,12 @@ class RAGPipeline:
                 top_k=top_k,
             )[0]
 
-            # Create a ContextsForOneExample object for the question
-            contexts_for_question: ContextsForOneExample = {
+            # Create a PassagesForOneExample object for the question
+            passages_for_question: PassagesForOneExample = {
                 "question_key": question["question_key"],
-                "contexts": retrieved_passages,
+                "passages": retrieved_passages,
             }
-            contexts_list.append(contexts_for_question)
+            passages_for_questions.append(passages_for_question)
 
         ###############################
         # [Step 2] Answer Generation
@@ -116,18 +116,18 @@ class RAGPipeline:
 
         if batch_mode is None:
             results: list[Question] = []
-            for question, contexts_for_question in zip(
+            for question, passages_for_question in zip(
                 questions,
-                contexts_list,
+                passages_for_questions,
             ):
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question,
-                    contexts_for_question=contexts_for_question,
+                    passages_for_question=passages_for_question,
                 )
 
                 # Preserve intermediate results
-                result["contexts"] = contexts_for_question["contexts"]
+                result["passages"] = passages_for_question["passages"]
 
                 results.append(result)
 
@@ -135,7 +135,7 @@ class RAGPipeline:
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=questions,
-                contexts=contexts_list,
+                passages_for_questions=passages_for_questions,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -151,13 +151,13 @@ class RAGPipeline:
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=questions,
-                contexts=contexts_list,
+                passages_for_questions=passages_for_questions,
                 batch_ids=batch_ids,
             )
 
             # Preserve intermediate results
-            for result, contexts_for_question in zip(results, contexts_list):
-                result["contexts"] = contexts_for_question["contexts"]
+            for result, passages_for_question in zip(results, passages_for_questions):
+                result["passages"] = passages_for_question["passages"]
 
         else:
             raise ValueError(

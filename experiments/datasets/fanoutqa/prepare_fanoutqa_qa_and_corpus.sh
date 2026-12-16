@@ -67,7 +67,7 @@ fi
 
 # Results:
 #   - STORAGE_DATA/fanoutqa/qa/{dev,test}.json
-#   - STORAGE_DATA/fanoutqa/qa/{dev,test}.gold_contexts.json
+#   - STORAGE_DATA/fanoutqa/qa/{dev,test}.gold_passages.json
 python prepare_fanoutqa_qa.py \
     --input_dev_file "${FANOUTQA}/fanoutqa/fanoutqa/data/fanout-final-dev-nov23.json" \
     --input_test_file "${FANOUTQA}/fanoutqa/fanoutqa/data/fanout-final-test-nov23.json" \

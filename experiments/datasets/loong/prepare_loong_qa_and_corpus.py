@@ -62,7 +62,7 @@ def main(args: argparse.Namespace) -> None:
     )
 
     # Convert all questions into separate domain-language datasets
-    questions_by_dataset, gold_contexts_by_dataset, articles_by_dataset = (
+    questions_by_dataset, gold_passages_for_questions_by_dataset, articles_by_dataset = (
         convert_dataset(
             original_questions=original_questions,
             input_documents_dir=input_documents_dir,
@@ -84,9 +84,9 @@ def main(args: argparse.Namespace) -> None:
             output_qa_dir,
             f"{dataset_name}.json",
         )
-        output_gold_contexts_file = os.path.join(
+        output_gold_passages_file = os.path.join(
             output_qa_dir,
-            f"{dataset_name}.gold_contexts.json",
+            f"{dataset_name}.gold_passages.json",
         )
 
         utils.write_jsonl(
@@ -100,8 +100,8 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
         )
         utils.write_json(
-            output_gold_contexts_file,
-            gold_contexts_by_dataset[dataset_name],
+            output_gold_passages_file,
+            gold_passages_for_questions_by_dataset[dataset_name],
             ensure_ascii=False,
         )
 
@@ -115,8 +115,8 @@ def main(args: argparse.Namespace) -> None:
         )
         print(
             f"Processed and saved "
-            f"{len(gold_contexts_by_dataset[dataset_name])} {dataset_name} "
-            f"gold-context instances into {output_gold_contexts_file}"
+            f"{len(gold_passages_for_questions_by_dataset[dataset_name])} {dataset_name} "
+            f"gold passage records into {output_gold_passages_file}"
         )
 
 
@@ -198,7 +198,7 @@ def convert_dataset(
         dataset_name: []
         for dataset_name in DATASET_NAMES
     }
-    gold_contexts_by_dataset: dict[str, list[dict[str, Any]]] = {
+    gold_passages_for_questions_by_dataset: dict[str, list[dict[str, Any]]] = {
         dataset_name: []
         for dataset_name in DATASET_NAMES
     }
@@ -231,7 +231,7 @@ def convert_dataset(
         questions_by_dataset[dataset_name].append(question)
 
         # Expand each released document search key into independent Passages
-        contexts: list[dict[str, str]] = []
+        passages: list[dict[str, str]] = []
         for source_document_key in data["doc"]:
             resolved_documents = resolve_documents(
                 data=data,
@@ -245,7 +245,7 @@ def convert_dataset(
                     "text": text,
                     "document_id": document_id,
                 }
-                contexts.append(article)
+                passages.append(article)
 
                 # Validate that each document ID maps to a unique Passage
                 document_id_to_article = document_id_to_article_by_dataset[
@@ -261,16 +261,16 @@ def convert_dataset(
                     document_id_to_article[document_id] = article
                     articles_by_dataset[dataset_name].append(article)
 
-        gold_contexts_by_dataset[dataset_name].append(
+        gold_passages_for_questions_by_dataset[dataset_name].append(
             {
                 "question_key": question_key,
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
     return (
         questions_by_dataset,
-        gold_contexts_by_dataset,
+        gold_passages_for_questions_by_dataset,
         articles_by_dataset,
     )
 

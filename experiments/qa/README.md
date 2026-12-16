@@ -34,7 +34,7 @@ This directory already includes example data.
 
 ```bash
 experiments/qa/data/examples/qa/questions.json
-experiments/qa/data/examples/qa/questions.contexts.json
+experiments/qa/data/examples/qa/questions.passages.json
 experiments/qa/data/examples/qa/questions_with_answers.json
 ```
 

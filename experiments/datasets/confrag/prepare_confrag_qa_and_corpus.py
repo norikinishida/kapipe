@@ -18,7 +18,7 @@ def main(args: argparse.Namespace) -> None:
         raise FileNotFoundError(f"Missing a ConfRAG input file: {input_file}")
 
     questions: list[dict[str, Any]] = []
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
     seen_question_keys: set[str] = set()
     article_key_to_passage_key: dict[tuple[str, str], str] = {}
 
@@ -32,7 +32,7 @@ def main(args: argparse.Namespace) -> None:
                 continue
 
             data = json.loads(line)
-            question, contexts_for_question = convert_instance(
+            question, passages_for_question = convert_instance(
                 data=data,
                 line_number=line_number,
                 article_key_to_passage_key=article_key_to_passage_key,
@@ -47,24 +47,24 @@ def main(args: argparse.Namespace) -> None:
 
             seen_question_keys.add(question_key)
             questions.append(question)
-            gold_contexts.append(contexts_for_question)
+            gold_passages_for_questions.append(passages_for_question)
 
     # Keep exactly one corpus article for each assigned passage key
     passage_key_to_article: dict[str, dict[str, Any]] = {}
-    for contexts_for_question in gold_contexts:
-        for context in contexts_for_question["contexts"]:
-            passage_key = context["passage_key"]
+    for passages_for_question in gold_passages_for_questions:
+        for passage in passages_for_question["passages"]:
+            passage_key = passage["passage_key"]
             if passage_key in passage_key_to_article:
                 existing_article = passage_key_to_article[passage_key]
                 if (
-                    context["website"] != existing_article["website"]
-                    or context["text"] != existing_article["text"]
+                    passage["website"] != existing_article["website"]
+                    or passage["text"] != existing_article["text"]
                 ):
                     raise ValueError(
                         f"Conflicting ConfRAG article: {passage_key}"
                     )
             else:
-                passage_key_to_article[passage_key] = context
+                passage_key_to_article[passage_key] = passage
 
     articles = list(passage_key_to_article.values())
     if len(articles) != len(article_key_to_passage_key):
@@ -74,9 +74,9 @@ def main(args: argparse.Namespace) -> None:
     utils.mkdir(output_dir)
     utils.mkdir(os.path.dirname(output_articles_file))
     output_questions_file = os.path.join(output_dir, "train.json")
-    output_gold_contexts_file = os.path.join(
+    output_gold_passages_file = os.path.join(
         output_dir,
-        "train.gold_contexts.json",
+        "train.gold_passages.json",
     )
 
     # Save the complete webpages as newline-delimited retrieval records
@@ -86,15 +86,15 @@ def main(args: argparse.Namespace) -> None:
         ensure_ascii=False,
     )
 
-    # Save questions separately from their complete gold contexts
+    # Save questions separately from their complete gold passages
     utils.write_json(
         output_questions_file,
         questions,
         ensure_ascii=False,
     )
     utils.write_json(
-        output_gold_contexts_file,
-        gold_contexts,
+        output_gold_passages_file,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
 
@@ -107,8 +107,8 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {output_gold_passages_file}"
     )
 
 
@@ -134,14 +134,14 @@ def convert_instance(
     assert isinstance(data["answers"], list), line_number
 
     question_key = f"confrag/train/{data['id']}"
-    contexts, context_index_to_passage_key = validate_and_copy_contexts(
+    passages, website_index_to_passage_key = validate_and_copy_passages(
         websites=data["websites"],
         question_key=question_key,
         article_key_to_passage_key=article_key_to_passage_key,
     )
     answers = convert_answers(
         original_answers=data["answers"],
-        context_index_to_passage_key=context_index_to_passage_key,
+        website_index_to_passage_key=website_index_to_passage_key,
         question_key=question_key,
     )
 
@@ -155,24 +155,24 @@ def convert_instance(
     }
 
     # Store the official webpage records separately from the QA record
-    gold_contexts = {
+    passages_for_question = {
         "question_key": question_key,
-        "contexts": contexts,
+        "passages": passages,
     }
-    return question, gold_contexts
+    return question, passages_for_question
 
 
-def validate_and_copy_contexts(
+def validate_and_copy_passages(
     websites: list[dict[str, Any]],
     question_key: str,
     article_key_to_passage_key: dict[tuple[str, str], str],
 ) -> tuple[list[dict[str, Any]], dict[int, str]]:
-    contexts: list[dict[str, Any]] = []
-    context_index_to_passage_key: dict[int, str] = {}
+    passages: list[dict[str, Any]] = []
+    website_index_to_passage_key: dict[int, str] = {}
     seen_indices: set[int] = set()
     seen_passage_keys: set[str] = set()
 
-    # Validate every official webpage field before selecting context metadata
+    # Validate every official webpage field before selecting passage metadata
     for website in websites:
         assert isinstance(website, dict), question_key
         assert set(website) == {
@@ -195,13 +195,13 @@ def validate_and_copy_contexts(
         assert isinstance(website["index"], int), question_key
         assert isinstance(website["website"], str), question_key
 
-        # Retain the official context index while validating references
-        context_index = website["index"]
-        if context_index in seen_indices:
+        # Retain the official website index while validating references
+        website_index = website["index"]
+        if website_index in seen_indices:
             raise ValueError(
-                f"Duplicate context index {context_index} in {question_key}"
+                f"Duplicate website index {website_index} in {question_key}"
             )
-        seen_indices.add(context_index)
+        seen_indices.add(website_index)
 
         # Assign one stable sequential key to each URL and text pair
         article_key = (website["website"], website["content"])
@@ -210,15 +210,15 @@ def validate_and_copy_contexts(
                 f"confrag/passage#{len(article_key_to_passage_key):08d}"
             )
         passage_key = article_key_to_passage_key[article_key]
-        context_index_to_passage_key[context_index] = passage_key
+        website_index_to_passage_key[website_index] = passage_key
 
-        # Keep each canonical article at most once within one gold context
+        # Keep each canonical article at most once within one question's gold passages
         if passage_key in seen_passage_keys:
             continue
         seen_passage_keys.add(passage_key)
 
         # Exclude construction-time answer annotations to prevent gold leakage
-        contexts.append(
+        passages.append(
             {
                 "passage_key": passage_key,
                 "text": website["content"],
@@ -227,12 +227,12 @@ def validate_and_copy_contexts(
             }
         )
 
-    return contexts, context_index_to_passage_key
+    return passages, website_index_to_passage_key
 
 
 def convert_answers(
     original_answers: list[dict[str, Any]],
-    context_index_to_passage_key: dict[int, str],
+    website_index_to_passage_key: dict[int, str],
     question_key: str,
 ) -> list[dict[str, Any]]:
     answers: list[dict[str, Any]] = []
@@ -258,26 +258,26 @@ def convert_answers(
         ), question_key
         assert isinstance(original_answer["index"], list), question_key
         assert all(
-            isinstance(context_index, int)
-            for context_index in original_answer["index"]
+            isinstance(website_index, int)
+            for website_index in original_answer["index"]
         ), question_key
         assert isinstance(original_answer["reason"], list), question_key
 
-        # Validate that the answer indices reference existing contexts and 
+        # Validate that the answer indices reference existing websites and
         # are mutually exclusive.
         answer_indices = original_answer["index"]
         if len(answer_indices) != len(set(answer_indices)):
             raise ValueError(
                 f"Duplicate index within an answer cluster in {question_key}"
             )
-        if not set(answer_indices).issubset(context_index_to_passage_key):
+        if not set(answer_indices).issubset(website_index_to_passage_key):
             raise ValueError(
-                f"Unknown context index in an answer cluster in {question_key}"
+                f"Unknown website index in an answer cluster in {question_key}"
             )
         overlapping_indices = assigned_indices.intersection(answer_indices)
         if overlapping_indices:
             raise ValueError(
-                f"Contexts assigned to multiple answer clusters in "
+                f"Websites assigned to multiple answer clusters in "
                 f"{question_key}: {sorted(overlapping_indices)}"
             )
         assigned_indices.update(answer_indices)
@@ -286,15 +286,15 @@ def convert_answers(
             original_reasons=original_answer["reason"],
             answer_indices=set(answer_indices),
             question_key=question_key,
-            context_index_to_passage_key=context_index_to_passage_key,
+            website_index_to_passage_key=website_index_to_passage_key,
         )
         answers.append(
             {
                 "answer": original_answer["answer"],
                 "answer_type": "confrag",
                 "passage_keys": list(dict.fromkeys(
-                    context_index_to_passage_key[context_index]
-                    for context_index in answer_indices
+                    website_index_to_passage_key[website_index]
+                    for website_index in answer_indices
                 )),
                 "answer_judge_keywords": original_answer[
                     "answer_judge_keyword"
@@ -310,7 +310,7 @@ def convert_reasons(
     original_reasons: list[dict[str, Any]],
     answer_indices: set[int],
     question_key: str,
-    context_index_to_passage_key: dict[int, str],
+    website_index_to_passage_key: dict[int, str],
 ) -> list[dict[str, Any]]:
     reasons: list[dict[str, Any]] = []
 
@@ -325,8 +325,8 @@ def convert_reasons(
         assert isinstance(original_reason["explain"], str), question_key
         assert isinstance(original_reason["index"], list), question_key
         assert all(
-            isinstance(context_index, int)
-            for context_index in original_reason["index"]
+            isinstance(website_index, int)
+            for website_index in original_reason["index"]
         ), question_key
         assert isinstance(
             original_reason["reason_judge_keyword"],
@@ -341,7 +341,7 @@ def convert_reasons(
         reason_indices = original_reason["index"]
         if not set(reason_indices).issubset(answer_indices):
             raise ValueError(
-                f"Reason cites a context outside its answer cluster in "
+                f"Reason cites a website outside its answer cluster in "
                 f"{question_key}"
             )
 
@@ -349,8 +349,8 @@ def convert_reasons(
         reasons.append({
             "reason": original_reason["explain"],
             "passage_keys": list(dict.fromkeys(
-                context_index_to_passage_key[context_index]
-                for context_index in reason_indices
+                website_index_to_passage_key[website_index]
+                for website_index in reason_indices
             )),
             "reason_judge_keywords": original_reason[
                 "reason_judge_keyword"

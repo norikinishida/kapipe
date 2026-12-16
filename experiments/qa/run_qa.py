@@ -30,7 +30,7 @@ def main(args):
 
     # Input Data
     input_questions_path = args.input_questions
-    input_contexts_path = args.input_contexts
+    input_passages_path = args.input_passages
 
     # Output Path
     results_dir = args.results_dir
@@ -85,11 +85,11 @@ def main(args):
     # Load questions
     questions = utils.read_json(input_questions_path)
 
-    # Load contexts
-    if input_contexts_path is not None:
-        contexts = utils.read_json(input_contexts_path)
+    # Load passages
+    if input_passages_path is not None:
+        passages_for_questions = utils.read_json(input_passages_path)
     else:
-        contexts = [None] * len(questions)
+        passages_for_questions = [None] * len(questions)
 
     ##################
     # Method Instantiation
@@ -131,20 +131,20 @@ def main(args):
     ##################
 
     logging.info(
-        f"Applying the QA component to {len(questions)} questions (+ contexts) "
-        f"in {input_questions_path} ({input_contexts_path}) ..."
+        f"Applying the QA component to {len(questions)} questions (+ context passages) "
+        f"in {input_questions_path} ({input_passages_path}) ..."
     )
 
     # Apply the QA component to the questions
     if batch_mode is None:
         result_questions = []
-        for question, contexts_for_q in tqdm(
-            zip(questions, contexts),
+        for question, passages_for_question in tqdm(
+            zip(questions, passages_for_questions),
             total=len(questions)
         ):
             result_question = answerer.answer(
                 question=question,
-                contexts_for_question=contexts_for_q
+                passages_for_question=passages_for_question
             )
             result_questions.append(result_question)
 
@@ -152,7 +152,7 @@ def main(args):
         # Submit prompts
         batch_ids: list[str] = answerer.submit_batch(
             questions=questions,
-            contexts=contexts
+            passages_for_questions=passages_for_questions
         )
         utils.write_json(
             os.path.join(
@@ -173,7 +173,7 @@ def main(args):
         )
         result_questions = answerer.fetch_and_process_batch(
             questions=questions,
-            contexts=contexts,
+            passages_for_questions=passages_for_questions,
             batch_ids=batch_ids,
         )
 
@@ -291,7 +291,7 @@ if __name__ == "__main__":
 
     # Input Data
     parser.add_argument("--input_questions", type=str, required=True)
-    parser.add_argument("--input_contexts", type=str, default=None)
+    parser.add_argument("--input_passages", type=str, default=None)
 
     # Output Path
     parser.add_argument("--results_dir", type=str, required=True)

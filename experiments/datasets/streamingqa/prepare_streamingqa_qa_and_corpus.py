@@ -96,16 +96,16 @@ def main(args: argparse.Namespace) -> None:
         examples = sorted(missing_passage_keys)[:10]
         raise ValueError(f"Missing StreamingQA evidence articles: {examples}")
 
-    # Save each complete question split and its gold contexts
+    # Save each complete question split and its gold passages
     utils.mkdir(output_questions_dir)
     for output_split in ["train", "dev", "test"]:
         questions = output_split_to_questions[output_split]
-        gold_contexts = build_gold_contexts(
+        gold_passages_for_questions = build_gold_passages(
             questions=questions,
             evidence_articles=evidence_articles,
         )
 
-        # Remove intermediate passage keys duplicated in the gold contexts
+        # Remove intermediate passage keys duplicated in the gold passages
         for question in questions:
             del question["evidence_passage_keys"]
 
@@ -113,9 +113,9 @@ def main(args: argparse.Namespace) -> None:
             output_questions_dir,
             f"{output_split}.json",
         )
-        output_gold_contexts_file = os.path.join(
+        output_gold_passages_file = os.path.join(
             output_questions_dir,
-            f"{output_split}.gold_contexts.json",
+            f"{output_split}.gold_passages.json",
         )
         utils.write_json(
             output_questions_file,
@@ -123,8 +123,8 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
         )
         utils.write_json(
-            output_gold_contexts_file,
-            gold_contexts,
+            output_gold_passages_file,
+            gold_passages_for_questions,
             ensure_ascii=False,
         )
 
@@ -133,8 +133,8 @@ def main(args: argparse.Namespace) -> None:
             f"{output_questions_file}"
         )
         print(
-            f"Processed and saved {len(gold_contexts)} gold-context "
-            f"instances into {output_gold_contexts_file}"
+            f"Processed and saved {len(gold_passages_for_questions)} gold passage "
+            f"records into {output_gold_passages_file}"
         )
 
 
@@ -344,7 +344,7 @@ def write_docs_and_articles(
             )
             article_count += 1
 
-            # Retain all evidence articles needed to create gold contexts
+            # Retain all evidence articles needed to create gold passages
             if article["passage_key"] in required_passage_keys:
                 evidence_articles[article["passage_key"]] = article
 
@@ -359,26 +359,26 @@ def write_docs_and_articles(
     return evidence_articles
 
 
-def build_gold_contexts(
+def build_gold_passages(
     questions: list[dict[str, Any]],
     evidence_articles: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
 
     # Resolve each evidence passage key into its complete WMT article
     for question in questions:
-        contexts = [
+        passages = [
             evidence_articles[evidence_passage_key]
             for evidence_passage_key in question["evidence_passage_keys"]
         ]
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question["question_key"],
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
-    return gold_contexts
+    return gold_passages_for_questions
 
 
 def read_gzip_jsonl(input_file: str) -> Iterator[dict[str, Any]]:

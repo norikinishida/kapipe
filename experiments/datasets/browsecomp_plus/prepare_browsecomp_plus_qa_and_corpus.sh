@@ -10,8 +10,8 @@ STORAGE_DATA=/home/nishida/storage/projects/kapipe/experiments/datasets
 # Results:
 #   - STORAGE_DATA/browsecomp_plus/corpus/articles.jsonl
 #   - STORAGE_DATA/browsecomp_plus/qa/test.json
-#   - STORAGE_DATA/browsecomp_plus/qa/test.gold_contexts.json
-#   - STORAGE_DATA/browsecomp_plus/qa/test.evidence_contexts.json
+#   - STORAGE_DATA/browsecomp_plus/qa/test.gold_passages.json
+#   - STORAGE_DATA/browsecomp_plus/qa/test.evidence_passages.json
 python prepare_browsecomp_plus_qa_and_corpus.py \
     --output_articles_file "${STORAGE_DATA}/browsecomp_plus/corpus/articles.jsonl" \
     --output_dir "${STORAGE_DATA}/browsecomp_plus/qa"

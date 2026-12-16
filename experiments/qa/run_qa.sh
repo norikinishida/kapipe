@@ -19,7 +19,7 @@ CONFIG_NAME=gpt4o_with_context
 
 # Input Data
 INPUT_QUESTIONS=${STORAGE_DATA}/examples/qa/questions.json
-INPUT_CONTEXTS=${STORAGE_DATA}/examples/qa/questions.contexts.json
+INPUT_PASSAGES=${STORAGE_DATA}/examples/qa/questions.passages.json
 
 # Output Path
 RESULTS_DIR=${STORAGE_RESULTS}
@@ -37,7 +37,7 @@ python run_qa.py \
     --config_path ${CONFIG_PATH} \
     --config_name ${CONFIG_NAME} \
     --input_questions ${INPUT_QUESTIONS} \
-    --input_contexts ${INPUT_CONTEXTS} \
+    --input_passages ${INPUT_PASSAGES} \
     --results_dir ${RESULTS_DIR} \
     --prefix ${MYPREFIX} \
     --do_evaluation \

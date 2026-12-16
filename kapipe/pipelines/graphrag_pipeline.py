@@ -13,10 +13,10 @@ from ..community_clustering.base import BaseCommunityClusterer
 from ..datatypes import (
     CandidateEntitiesForDocument,
     CommunityRecord,
-    ContextsForOneExample,
     Document,
     EntityPage,
     Passage,
+    PassagesForOneExample,
     Question,
 )
 from ..docre.base import BaseDocRE
@@ -629,8 +629,8 @@ class GraphRAGPipeline:
     ) -> list[Question] | None:
         """Run all inference components and answer the questions."""
 
-        # Retrieve contexts for each question
-        contexts_list: list[ContextsForOneExample] = []
+        # Retrieve passages for each question
+        passages_for_questions: list[PassagesForOneExample] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             ######################################
@@ -643,12 +643,12 @@ class GraphRAGPipeline:
                 top_k=top_k,
             )[0]
 
-            # Create a ContextsForOneExample object for the question
-            contexts_for_question: ContextsForOneExample = {
+            # Create a PassagesForOneExample object for the question
+            passages_for_question: PassagesForOneExample = {
                 "question_key": question["question_key"],
-                "contexts": retrieved_chunked_reports,
+                "passages": retrieved_chunked_reports,
             }
-            contexts_list.append(contexts_for_question)
+            passages_for_questions.append(passages_for_question)
 
         ###############################
         # [Step 7] Answer Generation
@@ -656,18 +656,18 @@ class GraphRAGPipeline:
 
         if batch_mode is None:
             results: list[Question] = []
-            for question, contexts_for_question in zip(
+            for question, passages_for_question in zip(
                 questions,
-                contexts_list,
+                passages_for_questions,
             ):
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question,
-                    contexts_for_question=contexts_for_question,
+                    passages_for_question=passages_for_question,
                 )
 
                 # Preserve intermediate results
-                result["contexts"] = contexts_for_question["contexts"]
+                result["passages"] = passages_for_question["passages"]
 
                 results.append(result)
 
@@ -675,7 +675,7 @@ class GraphRAGPipeline:
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=questions,
-                contexts=contexts_list,
+                passages_for_questions=passages_for_questions,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -691,13 +691,13 @@ class GraphRAGPipeline:
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=questions,
-                contexts=contexts_list,
+                passages_for_questions=passages_for_questions,
                 batch_ids=batch_ids,
             )
 
             # Preserve intermediate results
-            for result, contexts_for_question in zip(results, contexts_list):
-                result["contexts"] = contexts_for_question["contexts"]
+            for result, passages_for_question in zip(results, passages_for_questions):
+                result["passages"] = passages_for_question["passages"]
 
         else:
             raise ValueError(

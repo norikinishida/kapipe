@@ -10,7 +10,7 @@ from tqdm import tqdm
 from .. import utils
 from ..datatypes import (
     Question,
-    ContextsForOneExample
+    PassagesForOneExample
 )
 from ..llms import HuggingFaceLLM, OpenAILLM
 from .base import BaseQA
@@ -46,7 +46,7 @@ class LLMQA(BaseQA):
         self,
         question: Question,
         # Optional: context augmentation
-        contexts_for_question: ContextsForOneExample | None = None
+        passages_for_question: PassagesForOneExample | None = None
     ) -> Question:
         """Answer a single question."""
 
@@ -58,7 +58,7 @@ class LLMQA(BaseQA):
             # Generate the prompt
             prompt = self.generate_prompt(
                 question=question,
-                contexts_for_question=contexts_for_question
+                passages_for_question=passages_for_question
             )
 
             # Generate the response
@@ -84,23 +84,23 @@ class LLMQA(BaseQA):
         self,
         question: Question,
         # Optional: context augmentation
-        contexts_for_question: ContextsForOneExample | None = None
+        passages_for_question: PassagesForOneExample | None = None
     ) -> str:
         """Generate a prompt for the LLM."""
 
-        if contexts_for_question is not None:
+        if passages_for_question is not None:
             # Extract the context texts from the `contexts_for_question`
             # Note that the number of contexts (context_texts) is
             # truncated to `n_contexts` here.
             if self.n_contexts >= 0:
                 context_texts = [
                     utils.create_text_from_passage(passage=p, sep=" : ")
-                    for p in contexts_for_question["contexts"][:self.n_contexts]
+                    for p in passages_for_question["passages"][:self.n_contexts]
                 ]
             else:
                 context_texts = [
                     utils.create_text_from_passage(passage=p, sep=" : ")
-                    for p in contexts_for_question["contexts"]
+                    for p in passages_for_question["passages"]
                 ]
 
             actual_n_contexts = len(context_texts)
@@ -261,7 +261,7 @@ class LLMQA(BaseQA):
     def submit_batch(
         self,
         questions: list[Question],
-        contexts: list[ContextsForOneExample] | list[None] | None = None,
+        passages_for_questions: list[PassagesForOneExample] | list[None] | None = None,
     ) -> list[str]:
         """Submit question-answering prompts and return OpenAI Batch IDs.
 
@@ -275,26 +275,26 @@ class LLMQA(BaseQA):
             raise TypeError("Batch API requires OpenAILLM")
 
         # Validate that contexts are provided for every question, or use None
-        if contexts is None:
-            contexts = [None] * len(questions)
+        if passages_for_questions is None:
+            passages_for_questions = [None] * len(questions)
 
         # Validate that there is one context entry for every question
-        if len(contexts) != len(questions):
+        if len(passages_for_questions) != len(questions):
             raise ValueError(
                 f"Expected {len(questions)} contexts, "
-                f"but got {len(contexts)}"
+                f"but got {len(passages_for_questions)}"
             )
 
         # Generate prompts using the same method as answer()
         prompts: list[str] = []
-        for question, contexts_for_question in zip(
+        for question, passages_for_question in zip(
             questions,
-            contexts,
+            passages_for_questions,
             strict=True,
         ):
             prompt: str = self.generate_prompt(
                 question=question,
-                contexts_for_question=contexts_for_question,
+                passages_for_question=passages_for_question,
             )
             prompts.append(prompt)
 
@@ -306,7 +306,7 @@ class LLMQA(BaseQA):
         self,
         questions: list[Question],
         batch_ids: list[str],
-        contexts: list[ContextsForOneExample] | list[None] | None = None,
+        passages_for_questions: list[PassagesForOneExample] | list[None] | None = None,
     ) -> list[Question]:
         """Fetch responses and answer the original questions.
 
@@ -319,15 +319,15 @@ class LLMQA(BaseQA):
         if not isinstance(self.model, OpenAILLM):
             raise TypeError("Batch API requires OpenAILLM")
 
-        # Use an empty context for every question when contexts are omitted
-        if contexts is None:
-            contexts = [None] * len(questions)
+        # Use an empty context for every question when passages_for_questions are omitted
+        if passages_for_questions is None:
+            passages_for_questions = [None] * len(questions)
 
         # Validate that there is one context entry for every question
-        if len(contexts) != len(questions):
+        if len(passages_for_questions) != len(questions):
             raise ValueError(
                 f"Expected {len(questions)} contexts, "
-                f"but got {len(contexts)}"
+                f"but got {len(passages_for_questions)}"
             )
 
         # Fetch generated texts in the original request order
@@ -343,16 +343,16 @@ class LLMQA(BaseQA):
 
         # Process each Batch response using the same procedure as answer()
         results: list[Question] = []
-        for question, contexts_for_question, generated_text in zip(
+        for question, passages_for_question, generated_text in zip(
             questions,
-            contexts,
+            passages_for_questions,
             generated_texts,
             strict=True,
         ):
             # Regenerate the original prompt stored in the result
             prompt: str = self.generate_prompt(
                 question=question,
-                contexts_for_question=contexts_for_question,
+                passages_for_question=passages_for_question,
             )
 
             # Parse the generated response into structured fields

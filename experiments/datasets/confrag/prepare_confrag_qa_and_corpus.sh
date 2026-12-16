@@ -27,7 +27,7 @@ echo "${CONFRAG_SHA256}  ${CONFRAG}/${CONFRAG_FILENAME}" \
 # Results:
 #   - STORAGE_DATA/confrag/corpus/articles.jsonl
 #   - STORAGE_DATA/confrag/qa/train.json
-#   - STORAGE_DATA/confrag/qa/train.gold_contexts.json
+#   - STORAGE_DATA/confrag/qa/train.gold_passages.json
 python prepare_confrag_qa_and_corpus.py \
     --input_file "${CONFRAG}/${CONFRAG_FILENAME}" \
     --output_articles_file "${STORAGE_DATA}/confrag/corpus/articles.jsonl" \

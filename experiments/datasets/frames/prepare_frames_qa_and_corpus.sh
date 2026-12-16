@@ -25,10 +25,10 @@ wget -c \
 # Results:
 #   - STORAGE_DATA/frames/corpus/enwiki-WIKIPEDIA_DATE.articles.jsonl
 #   - STORAGE_DATA/frames/qa/test.json
-#   - STORAGE_DATA/frames/qa/test.gold_contexts.json
+#   - STORAGE_DATA/frames/qa/test.gold_passages.json
 python prepare_frames_qa_and_corpus.py \
     --input_questions_file "${FRAMES}/test.tsv" \
     --wikipedia_config "${WIKIPEDIA_DATE}.en" \
     --output_articles_file "${OUTPUT_ARTICLES_FILE}" \
     --output_questions_file "${OUTPUT_QA_DIR}/test.json" \
-    --output_gold_contexts_file "${OUTPUT_QA_DIR}/test.gold_contexts.json"
+    --output_gold_passages_file "${OUTPUT_QA_DIR}/test.gold_passages.json"

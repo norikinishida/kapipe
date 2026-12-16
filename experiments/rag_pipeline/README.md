@@ -36,7 +36,7 @@ This directory already includes example data.
 experiments/rag_pipeline/data/examples/corpus/passages.jsonl
 experiments/rag_pipeline/data/examples/qa/questions.json
 experiments/rag_pipeline/data/examples/qa/questions_with_answers.json
-experiments/rag_pipeline/data/examples/qa/questions.gold_contexts.json
+experiments/rag_pipeline/data/examples/qa/questions.gold_passages.json
 ```
 
 ## Step 3. Configuration Setup

@@ -304,10 +304,10 @@ The output preserves the fields returned by the Question Answering component and
 
 | Field | Description |
 |---|---|
-| `contexts` | Contexts passed to the Question Answering component |
 | `anchor_propositions` | Propositions returned by Passage Retrieval |
 | `nodes` | Nodes returned by Graph Retrieval |
 | `edges` | Edges returned by Graph Retrieval |
+| `passages` | Passages passed to the Question Answering component |
 
 The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
 

@@ -29,12 +29,12 @@ fi
 # Results:
 #   - STORAGE_DATA/clark_news/corpus/articles.jsonl
 #   - STORAGE_DATA/clark_news/qa/questions.json
-#   - STORAGE_DATA/clark_news/qa/questions.gold_contexts.json
+#   - STORAGE_DATA/clark_news/qa/questions.gold_passages.json
 python prepare_clark_news_qa_and_corpus.py \
     --input_dir "${ERASE}/CLARK_news/full" \
     --output_articles_file "${STORAGE_DATA}/clark_news/corpus/articles.jsonl" \
     --output_questions_file "${STORAGE_DATA}/clark_news/qa/questions.json" \
-    --output_gold_contexts_file "${STORAGE_DATA}/clark_news/qa/questions.gold_contexts.json"
+    --output_gold_passages_file "${STORAGE_DATA}/clark_news/qa/questions.gold_passages.json"
 
 # Results:
 #   - STORAGE_DATA/clark_news/qa/questions_filtered.json

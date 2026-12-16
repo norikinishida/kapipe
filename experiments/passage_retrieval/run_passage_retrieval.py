@@ -3,6 +3,7 @@ import json
 import logging
 import os
 import sys
+from typing import Any
 
 from tqdm import tqdm
 
@@ -41,7 +42,7 @@ def main(args):
 
     # Evaluation
     do_evaluation = args.do_evaluation
-    gold_contexts_path = args.gold
+    gold_passages_path = args.gold
 
     assert actiontype in ["indexing", "search"]
 
@@ -169,7 +170,7 @@ def main(args):
         retriever.load_index(index_dir=index_dir)
 
         # Search top-k passages for each question
-        contexts = []
+        passages_for_questions: list[dict[str, Any]] = []
         batch_size = config["search_batch_size"]
         for i in tqdm(range(0, len(questions), batch_size)):
             # Create a batch of questions
@@ -181,40 +182,40 @@ def main(args):
                 top_k=config["top_k"]
             )
 
-            # Create a ContextsForOneExample object for each question
+            # Store passages associated with each question key
             for question, passages in zip(batch, batch_passages):
-                contexts_for_question = {
+                passages_for_question = {
                     "question_key": question["question_key"],
-                    "contexts": passages
+                    "passages": passages
                 }
-                contexts.append(contexts_for_question)
+                passages_for_questions.append(passages_for_question)
 
         # Save the retrieval results
-        output_contexts_path = os.path.join(
+        output_passages_path = os.path.join(
             search_results_dir,
-            f"{base_filename}.contexts.json",
+            f"{base_filename}.passages.json",
         )
-        utils.write_json(output_contexts_path, contexts)
-        logging.info(f"Saved the retrieval results to {output_contexts_path}")
+        utils.write_json(output_passages_path, passages_for_questions)
+        logging.info(f"Saved the retrieval results to {output_passages_path}")
 
     ##################
     # Evaluation
     ##################
 
     if do_evaluation:
-        # Validate that the gold contexts path is provided
-        if gold_contexts_path is None:
+        # Validate that the gold passages path is provided
+        if gold_passages_path is None:
             raise ValueError("--gold is required when --do_evaluation is set")
 
         # Evaluate the retrieval results
         scores = evaluation.passage_retrieval.precision_recall_at_k(
-            pred_path=output_contexts_path,
-            gold_path=gold_contexts_path,
+            pred_path=output_passages_path,
+            gold_path=gold_passages_path,
         )
         scores.update(
             evaluation.passage_retrieval.ndcg_at_k(
-                pred_path=output_contexts_path,
-                gold_path=gold_contexts_path,
+                pred_path=output_passages_path,
+                gold_path=gold_passages_path,
             )
         )
         logging.info(utils.pretty_format_dict(scores))

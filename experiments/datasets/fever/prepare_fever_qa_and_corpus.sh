@@ -55,7 +55,7 @@ fi
 # Results:
 #   - STORAGE_DATA/fever/corpus/articles.jsonl
 #   - STORAGE_DATA/fever/qa/{train,dev}.json
-#   - STORAGE_DATA/fever/qa/{train,dev}.gold_contexts_sets.json
+#   - STORAGE_DATA/fever/qa/{train,dev}.gold_passage_sets.json
 python prepare_fever_qa_and_corpus.py \
     --input_train_file "${FEVER}/${TRAIN_FILENAME}" \
     --input_dev_file "${FEVER}/${DEV_FILENAME}" \

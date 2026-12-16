@@ -19,7 +19,7 @@ CONFIG_NAME=qwen3_embedding_06b___gpt5_4_nano
 # Input Data
 INPUT_QUESTIONS=${STORAGE_DATA}/examples/qa/questions.json
 GOLD_QUESTIONS=${STORAGE_DATA}/examples/qa/questions_with_answers.json
-GOLD_CONTEXTS=${STORAGE_DATA}/examples/qa/questions.gold_contexts.json
+GOLD_PASSAGES=${STORAGE_DATA}/examples/qa/questions.gold_passages.json
 
 # Please run the `run_passage_retrieval_indexing.sh` script to generate the index before running this script.
 INDEX_DIR=${STORAGE_RESULTS}/passage_retrieval/qwen3_embedding/qwen3_embedding_06b/example/indexes
@@ -42,4 +42,4 @@ python run_tool_calling_agent.py \
     --prefix "${MYPREFIX}" \
     --do_evaluation \
     --gold_answers "${GOLD_QUESTIONS}" \
-    --gold_contexts "${GOLD_CONTEXTS}"
+    --gold_passages "${GOLD_PASSAGES}"

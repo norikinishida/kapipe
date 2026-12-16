@@ -39,7 +39,7 @@ RESULTS_DIR=${STORAGE_RESULTS}
 MYPREFIX=example
 
 # (optional) Evaluation
-GOLD_CONTEXTS=${STORAGE_DATA}/examples/qa/questions.gold_contexts.json
+GOLD_PASSAGES=${STORAGE_DATA}/examples/qa/questions.gold_passages.json
 
 ######
 # Experiment execution
@@ -63,4 +63,4 @@ python run_passage_retrieval.py \
     --prefix ${MYPREFIX} \
     --actiontype search \
     --do_evaluation \
-    --gold ${GOLD_CONTEXTS}
+    --gold ${GOLD_PASSAGES}

@@ -24,7 +24,7 @@ def main(args: argparse.Namespace) -> None:
     assert isinstance(dataset, IterableDataset)
 
     questions: list[dict[str, Any]] = []
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
     articles: list[dict[str, str]] = []
     article_text_to_passage_key: dict[str, str] = {}
 
@@ -82,10 +82,10 @@ def main(args: argparse.Namespace) -> None:
         )
 
         # Keep the complete official context as one passage
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": [
+                "passages": [
                     {
                         "passage_key": article_text_to_passage_key[data["context"]],
                         "text": data["context"],
@@ -96,30 +96,30 @@ def main(args: argparse.Namespace) -> None:
 
     # Define QA output files using the official split name
     output_questions_file = os.path.join(output_dir, "train.json")
-    output_gold_contexts_file = os.path.join(
+    output_gold_passages_file = os.path.join(
         output_dir,
-        "train.gold_contexts.json",
+        "train.gold_passages.json",
     )
 
     # Create the retrieval-corpus directory after validating all records
     utils.mkdir(os.path.dirname(output_articles_file))
 
-    # Save unique contexts as newline-delimited retrieval articles
+    # Save unique passages as newline-delimited retrieval articles
     utils.write_jsonl(
         output_articles_file,
         articles,
         ensure_ascii=False,
     )
 
-    # Save questions and their corresponding complete contexts separately
+    # Save questions and their corresponding complete passages separately
     utils.write_json(
         output_questions_file,
         questions,
         ensure_ascii=False,
     )
     utils.write_json(
-        output_gold_contexts_file,
-        gold_contexts,
+        output_gold_passages_file,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
 
@@ -132,8 +132,8 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {output_gold_passages_file}"
     )
 
 
