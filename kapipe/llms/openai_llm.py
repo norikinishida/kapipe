@@ -192,7 +192,27 @@ class OpenAILLM(BaseLLM):
         is unfinished or any request failed. Do not wait or resubmit requests.
         """
 
+        # Preserve strict failure handling for existing callers
+        results = self.fetch_batch_with_request_errors(batch_ids=batch_ids)
         generated_texts: list[str] = []
+        for result in results:
+            if result["error"] is not None:
+                raise RuntimeError(result["error"])
+            generated_texts.append(result["text"])
+        return generated_texts
+
+    def fetch_batch_with_request_errors(
+        self,
+        batch_ids: list[str],
+    ) -> list[dict[str, Any]]:
+        """Fetch successful texts and request errors in original prompt order.
+
+        Keep failed requests in their original positions. Raise for unfinished
+        batches or inconsistent response IDs. Do not wait or resubmit requests.
+        """
+
+        # Collect one result for every submitted request across batches
+        results: list[dict[str, Any]] = []
         for batch_id in batch_ids:
             # Retrieve the batch status before downloading its output
             batch = self.client.batches.retrieve(batch_id)
@@ -200,53 +220,41 @@ class OpenAILLM(BaseLLM):
             # Validate the batch status before fetching its responses
             if batch.status != "completed":
                 raise RuntimeError(f"Batch {batch_id} has status {batch.status}")
-            if batch.request_counts.failed != 0:
-                raise RuntimeError(
-                    f"Batch {batch_id} contains failed requests; "
-                    f"error_file_id={batch.error_file_id}"
-                )
-            if batch.output_file_id is None:
-                raise RuntimeError(f"Batch {batch_id} has no output file")
+            # Download successful responses and failed request details together
+            lines: list[str] = []
+            for file_id in (batch.output_file_id, batch.error_file_id):
+                if file_id is not None:
+                    content = self.client.files.content(file_id).read()
+                    lines.extend(content.decode("utf-8").splitlines())
 
-            # Download the generated responses
-            content: bytes = self.client.files.content(
-                batch.output_file_id
-            ).read()
-
-            # Associate each generated text with its submitted request ID
-            custom_id_to_generated_text: dict[str, str] = {}
-            for line in content.decode("utf-8").splitlines():
+            # Associate every success or failure with its submitted request ID
+            custom_id_to_result: dict[str, dict[str, Any]] = {}
+            for line in lines:
                 # Parse the JSON line and extract the request ID
                 record: dict[str, Any] = json.loads(line)
                 custom_id: str = record["custom_id"]
 
                 # Validate the response for the current request ID
-                if custom_id in custom_id_to_generated_text:
+                if custom_id in custom_id_to_result:
                     raise RuntimeError(f"Duplicate response ID: {custom_id}")
+                result: dict[str, Any] = {
+                    "batch_id": batch_id,
+                    "custom_id": custom_id,
+                    "text": None,
+                    "error": None,
+                }
                 if record["error"] is not None:
-                    raise RuntimeError(
-                        f"Request {custom_id} failed: {record['error']}"
-                    )
-                if record["response"]["status_code"] != 200:
-                    raise RuntimeError(
-                        f"Request {custom_id} returned a non-200 status"
-                    )
-
-                # Extract the generated text from the first completion
-                generated_text: str | None = (
-                    record["response"]["body"]["choices"][0]["message"][
-                        "content"
-                    ]
-                )
-
-                # Validate the generated text
-                if generated_text is None:
-                    raise RuntimeError(
-                        "OpenAI response did not contain text output."
-                    )
-
-                # Store the generated text for the current request ID
-                custom_id_to_generated_text[custom_id] = generated_text
+                    result["error"] = json.dumps(record["error"], ensure_ascii=False)
+                elif record["response"]["status_code"] != 200:
+                    result["error"] = json.dumps(record["response"], ensure_ascii=False)
+                else:
+                    # Preserve empty or refused completions as explicit failures
+                    choices = record["response"]["body"]["choices"]
+                    if choices and isinstance(choices[0]["message"]["content"], str):
+                        result["text"] = choices[0]["message"]["content"]
+                    else:
+                        result["error"] = "OpenAI response did not contain text output"
+                custom_id_to_result[custom_id] = result
 
             # Generate the expected request IDs for the current batch
             expected_ids: list[str] = [
@@ -255,18 +263,16 @@ class OpenAILLM(BaseLLM):
             ]
 
             # Validate that every expected request has one response
-            if set(custom_id_to_generated_text) != set(expected_ids):
+            if set(custom_id_to_result) != set(expected_ids):
                 raise RuntimeError(
                     "Response IDs do not match the submitted requests"
                 )
 
             # Restore input order within the current batch
             for custom_id in expected_ids:
-                generated_texts.append(
-                    custom_id_to_generated_text[custom_id]
-                )
+                results.append(custom_id_to_result[custom_id])
 
-        return generated_texts
+        return results
 
 
 @retry(wait=wait_random_exponential(min=1, max=60), stop=stop_after_attempt(6))
