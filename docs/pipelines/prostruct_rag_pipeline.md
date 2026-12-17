@@ -44,11 +44,7 @@ Anchor propositions (input)
 ↓ Graph Retrieval
 Neighborhood nodes and edges (output)
 
-Neighborhood nodes and edges (input)
-↓ Graph verbalization (pipeline-specific processing)
-Structured textual context (output)
-
-Question and Structured textual context (input)
+Question, neighborhood nodes, and edges (input)
 ↓ Question Answering
 Answer (output)
 ```
@@ -307,7 +303,7 @@ The output preserves the fields returned by the Question Answering component and
 | `anchor_propositions` | Propositions returned by Passage Retrieval |
 | `nodes` | Nodes returned by Graph Retrieval |
 | `edges` | Edges returned by Graph Retrieval |
-| `passages` | Passages passed to the Question Answering component |
+| `filtered_edges` | Edges used for graph verbalization after applying time-based filtering |
 
 The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
 

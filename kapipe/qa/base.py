@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from ..datatypes import PassagesForOneExample, Question
+from ..datatypes import Question
 
 
 class BaseQA(ABC):
@@ -12,6 +12,6 @@ class BaseQA(ABC):
     def answer(
         self,
         question: Question,
-        passages_for_question: PassagesForOneExample | None = None
+        context_texts: list[str] | None = None
     ) -> Question:
         """Answer a single question."""

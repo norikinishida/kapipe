@@ -16,7 +16,6 @@ from ..datatypes import (
     Document,
     EntityPage,
     Passage,
-    PassagesForOneExample,
     Question,
 )
 from ..docre.base import BaseDocRE
@@ -630,7 +629,7 @@ class GraphRAGPipeline:
         """Run all inference components and answer the questions."""
 
         # Retrieve passages for each question
-        passages_for_questions: list[PassagesForOneExample] = []
+        retrieved_chunked_reports_list: list[list[Passage]] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             ######################################
@@ -642,13 +641,7 @@ class GraphRAGPipeline:
                 queries=[question["question"]],
                 top_k=top_k,
             )[0]
-
-            # Create a PassagesForOneExample object for the question
-            passages_for_question: PassagesForOneExample = {
-                "question_key": question["question_key"],
-                "passages": retrieved_chunked_reports,
-            }
-            passages_for_questions.append(passages_for_question)
+            retrieved_chunked_reports_list.append(retrieved_chunked_reports)
 
         ###############################
         # [Step 7] Answer Generation
@@ -656,26 +649,41 @@ class GraphRAGPipeline:
 
         if batch_mode is None:
             results: list[Question] = []
-            for question, passages_for_question in zip(
+            for question, retrieved_chunked_reports in zip(
                 questions,
-                passages_for_questions,
+                retrieved_chunked_reports_list,
             ):
+                # Format the retrieved chunked reports into context texts
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_chunked_reports
+                ]
+
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question,
-                    passages_for_question=passages_for_question,
+                    context_texts=context_texts,
                 )
 
                 # Preserve intermediate results
-                result["passages"] = passages_for_question["passages"]
+                result["passages"] = retrieved_chunked_reports
 
                 results.append(result)
 
         elif batch_mode == "submit":
+            # Format the retrieved chunked reports into context texts
+            context_texts_list: list[list[str]] = []
+            for retrieved_chunked_reports in retrieved_chunked_reports_list:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_chunked_reports
+                ]
+                context_texts_list.append(context_texts)
+
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=questions,
-                passages_for_questions=passages_for_questions,
+                context_texts_list=context_texts_list,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -685,19 +693,30 @@ class GraphRAGPipeline:
             logger.info(f"Submitted batches {batch_ids}")
 
         elif batch_mode == "fetch":
+            # Format the retrieved chunked reports into context texts
+            context_texts_list: list[list[str]] = []
+            for retrieved_chunked_reports in retrieved_chunked_reports_list:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_chunked_reports
+                ]
+                context_texts_list.append(context_texts)
+
             # Fetch and process the responses
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=questions,
-                passages_for_questions=passages_for_questions,
+                context_texts_list=context_texts_list,
                 batch_ids=batch_ids,
             )
 
             # Preserve intermediate results
-            for result, passages_for_question in zip(results, passages_for_questions):
-                result["passages"] = passages_for_question["passages"]
+            for result, retrieved_chunked_reports in zip(
+                results, retrieved_chunked_reports_list
+            ):
+                result["passages"] = retrieved_chunked_reports
 
         else:
             raise ValueError(

@@ -10,7 +10,7 @@ import networkx as nx
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import Passage, PassagesForOneExample, Question
+from ..datatypes import Passage, Question
 from ..graph_retrieval.base import BaseGraphRetriever
 from ..passage_graph_construction.base import BasePassageGraphConstructor
 from ..passage_retrieval.base import BasePassageRetriever
@@ -611,7 +611,7 @@ class ProStructRAGPipeline:
         anchor_propositions_list: list[list[Passage]] = []
         nodes_list: list[list[dict[str, Any]]] = []
         edges_list: list[list[dict[str, Any]]] = []
-        passages_for_questions: list[PassagesForOneExample] = []
+        filtered_edges_list: list[list[dict[str, Any]]] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             #################################
@@ -658,34 +658,7 @@ class ProStructRAGPipeline:
                         if head_timestamp == tail_timestamp:
                             continue
                 filtered_edges.append(edge)
-
-            # Format the subgraph for the current question
-            context_text: str = self._verbalize_graph(
-                nodes=nodes,
-                edges=filtered_edges,
-                use_timestamp_for_verbalization=use_timestamp_for_verbalization,
-            )
-            passages_for_question: PassagesForOneExample = {
-                "question_key": question["question_key"],
-                "passages": None,
-            }
-            passages_for_question["passages"] = [
-                {
-                    "passage_key": f"{question['question_key']}/context#0000",
-                    "text": context_text,
-                }
-            ]
-            passages_for_questions.append(passages_for_question)
-
-            # Add the query date using the ProStruct-RAG representation
-            question_with_time: Question = copy.deepcopy(question)
-            if append_question_timestamp:
-                question_text: str = question_with_time["question"].strip()
-                timestamp: str = question_with_time["timestamp"].strip()
-                question_with_time["question"] = (
-                    f"{question_text} (Date: {timestamp})"
-                )
-            question_with_time_list.append(question_with_time)
+            filtered_edges_list.append(filtered_edges)
 
         #################################
         # [Step 7] Answer Generation
@@ -694,37 +667,76 @@ class ProStructRAGPipeline:
         if batch_mode is None:
             results: list[Question] = []
             for (
-                question_with_time,
+                question,
                 anchor_propositions,
                 nodes,
                 edges,
-                passages_for_question,
+                filtered_edges,
             ) in zip(
-                question_with_time_list,
+                questions,
                 anchor_propositions_list,
                 nodes_list,
                 edges_list,
-                passages_for_questions,
+                filtered_edges_list,
             ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question_with_time,
-                    passages_for_question=passages_for_question,
+                    context_texts=[context_text],
                 )
 
                 # Preserve intermediate results
                 result["anchor_propositions"] = anchor_propositions
                 result["nodes"] = nodes
                 result["edges"] = edges
-                result["passages"] = passages_for_question["passages"]
+                result["filtered_edges"] = filtered_edges
 
                 results.append(result)
 
         elif batch_mode == "submit":
+            context_texts_list: list[list[str]] = []
+            question_with_time_list: list[Question] = []
+            for question, nodes, filtered_edges in zip(
+                questions, nodes_list, filtered_edges_list
+            ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+                context_texts_list.append([context_text])
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+                question_with_time_list.append(question_with_time)
+
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=question_with_time_list,
-                passages_for_questions=passages_for_questions,
+                context_texts_list=context_texts_list,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -734,13 +746,36 @@ class ProStructRAGPipeline:
             logger.info(f"Submitted batches {batch_ids}")
 
         elif batch_mode == "fetch":
+            context_texts_list: list[list[str]] = []
+            question_with_time_list: list[Question] = []
+            for question, nodes, filtered_edges in zip(
+                questions, nodes_list, filtered_edges_list
+            ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+                context_texts_list.append([context_text])
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+                question_with_time_list.append(question_with_time)
+
             # Fetch and process the responses
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=question_with_time_list,
-                passages_for_questions=passages_for_questions,
+                context_texts_list=context_texts_list,
                 batch_ids=batch_ids
             )
 
@@ -750,18 +785,18 @@ class ProStructRAGPipeline:
                 anchor_propositions,
                 nodes,
                 edges,
-                passages_for_question,
+                filtered_edges,
             ) in zip(
                 results,
                 anchor_propositions_list,
                 nodes_list,
                 edges_list,
-                passages_for_questions,
+                filtered_edges_list,
             ):
                 result["anchor_propositions"] = anchor_propositions
                 result["nodes"] = nodes
                 result["edges"] = edges
-                result["passages"] = passages_for_question["passages"]
+                result["filtered_edges"] = filtered_edges
         else:
             raise ValueError(
                 f"Invalid batch_mode: {batch_mode}. "

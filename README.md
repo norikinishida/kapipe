@@ -145,16 +145,13 @@ for question in questions:
         top_k=5,
     )[0]
 
-    # Wrap retrieved passages in the QA input format
-    passages_for_question = {
-        "question_key": question["question_key"],
-        "passages": retrieved_passages,
-    }
+    # Format the retrieved passages into context texts
+    context_texts: list[str] = [p["text"] for p in retrieved_passages]
 
     # Generate an answer
     answer = qa.answer(
         question=question,
-        passages_for_question=passages_for_question,
+        context_texts=context_texts,
     )
 
     # Preserve retrieved passages

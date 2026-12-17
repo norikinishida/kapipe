@@ -142,17 +142,39 @@ def main(args):
             zip(questions, passages_for_questions),
             total=len(questions)
         ):
+            # Format the passages into context texts
+            if passages_for_question is None:
+                context_texts = None
+            else:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+
+            # Generate an answer
             result_question = answerer.answer(
                 question=question,
-                passages_for_question=passages_for_question
+                context_texts=context_texts,
             )
             result_questions.append(result_question)
 
     elif batch_mode == "submit":
+        # Format the passages into context texts
+        context_texts_list: list[list[str] | None] = []
+        for passages_for_question in passages_for_questions:
+            if passages_for_question is None:
+                context_texts_list.append(None)
+            else:
+                context_texts = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+                context_texts_list.append(context_texts)
+
         # Submit prompts
         batch_ids: list[str] = answerer.submit_batch(
             questions=questions,
-            passages_for_questions=passages_for_questions
+            context_texts_list=context_texts_list,
         )
         utils.write_json(
             os.path.join(
@@ -164,6 +186,18 @@ def main(args):
         logging.info(f"Submitted batches: {batch_ids}")
 
     elif batch_mode == "fetch":
+        # Format the passages into context texts
+        context_texts_list: list[list[str] | None] = []
+        for passages_for_question in passages_for_questions:
+            if passages_for_question is None:
+                context_texts_list.append(None)
+            else:
+                context_texts = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+                context_texts_list.append(context_texts)
+
         # Fetch and process the responses
         batch_ids: list[str] = utils.read_json(
             os.path.join(
@@ -173,7 +207,7 @@ def main(args):
         )
         result_questions = answerer.fetch_and_process_batch(
             questions=questions,
-            passages_for_questions=passages_for_questions,
+            context_texts_list=context_texts_list,
             batch_ids=batch_ids,
         )
 
