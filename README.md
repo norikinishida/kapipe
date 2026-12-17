@@ -2,9 +2,9 @@
 
 # KAPipe
 
-![An overview of KAPipe](./images/knowledge_foundation_overview_figure002.png)
+![An overview of KAPipe](./images/knowledge_foundation_overview_figure003.png)
 
-**KAPipe** is a research repository for investigating knowledge acquisition pipelines:
+**KAPipe** is a research-oriented repository for investigating knowledge acquisition pipelines:
 
 1. **Extraction**: extracting knowledge units and their relations from unstructured data.
 2. **Organization**: structuring and managing knowledge, for example by building and maintaining knowledge graphs.

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kapipe"
-version = "0.4.1"
-description = "A research-oriented modular framework for investigating knowledge access foundations"
+version = "0.5.0"
+description = "A research repository for investigating knowledge acquisition pipelines"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"
 license = { text = "LICENSE" }
