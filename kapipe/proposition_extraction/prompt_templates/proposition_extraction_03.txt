@@ -1,0 +1,103 @@
+### Task
+
+Read the input text and extract all facts that are explicitly stated or clearly implied in the text.
+Each fact should represent a single, independent proposition that captures one piece of information supported by the text.
+The goal is to decompose the text into a set of simple, standalone statements that collectively cover all factual content explicitly stated or clearly implied in the text.
+
+### Guidelines
+
+#### Extraction target
+
+- Include all facts that are explicitly stated or clearly implied in the input.
+- Exclude opinions, emotions, speculations, or figurative language — focus only on objective factual content.
+- Do not add new information or interpretations that are not supported by the input.
+- If there are no facts to extract, return an empty JSON array (`[]`).
+
+#### Writing
+
+- Each fact must be simple, atomic, and self-contained — it should express exactly one piece of information.
+- Decontextualize each statement:
+  - Replace pronouns or references (e.g., “he,” “she,” “the company”) with the full entity names.
+  - Ensure that each statement can be understood without referring to other statements.
+- Split complex or compound sentences into multiple statements if they contain multiple propositions.
+- Keep the language concise and declarative.
+
+#### Temporal information
+
+- Preserve temporal information stated in the input, including dates, periods, and changes of state.
+- Resolve relative temporal expressions using the observation timestamp when possible. Otherwise preserve the original expressions.
+- Preserve both old and new information when a change is described. Do not discard an earlier state merely because a later state is available.
+
+### Output Format
+
+- Return a JSON array with one object for each extracted fact.
+- Each object must contain a `"text"` field with the factual statement.
+- Do not return Markdown code fences or any text outside the JSON array.
+- The entire output should consist solely of the JSON array.
+
+### Examples
+
+#### Example 1
+
+Input:
+OpenAI brings Sam Altman back as CEO less than a week after he was fired by the board.
+Following his ouster, hundreds of OpenAI employees, including co-founder and board member Ilya Sutskever, signed a letter demanding that remaining board members resign or they would leave.
+Microsoft CEO Satya Nadella said Monday that Altman and others from OpenAI would be joining to start a "new advanced AI research team."
+
+Output:
+[
+    {{
+        "text": "OpenAI brought Sam Altman back as CEO less than a week after OpenAI's board fired Sam Altman."
+    }},
+    {{
+        "text": "Sam Altman was fired by the board of OpenAI."
+    }},
+    {{
+        "text": "After OpenAI's board fired Sam Altman, hundreds of OpenAI employees, including Ilya Sutskever, signed a letter."
+    }},
+    {{
+        "text": "The letter signed by hundreds of OpenAI employees demanded that the remaining OpenAI board members resign or the signatories would leave OpenAI."
+    }},
+    {{
+        "text": "Ilya Sutskever is a co-founder of OpenAI."
+    }},
+    {{
+        "text": "Ilya Sutskever is a board member of OpenAI."
+    }},
+    {{
+        "text": "Satya Nadella said on Monday that Sam Altman and others from OpenAI would be joining to start a new advanced AI research team."
+    }},
+    {{
+        "text": "Satya Nadella is the CEO of Microsoft."
+    }}
+]
+
+#### Example 2
+
+Input:
+Google announced a partnership with Anthropic to integrate Claude models into Google Cloud services.
+The collaboration aims to improve safety and reliability in large language models.
+
+Output:
+[
+    {{
+        "text": "Google announced a partnership with Anthropic."
+    }},
+    {{
+        "text": "The partnership between Google and Anthropic aims to integrate Claude models into Google Cloud services."
+    }},
+    {{
+        "text": "The partnership between Google and Anthropic aims to improve safety in large language models."
+    }},
+    {{
+        "text": "The partnership between Google and Anthropic aims to improve reliability in large language models."
+    }}
+]
+
+### Input
+
+Input:
+{input_text}
+
+Now, extract all facts explicitly stated or clearly implied in the input text.
+Provide the output in the JSON array format specified above.

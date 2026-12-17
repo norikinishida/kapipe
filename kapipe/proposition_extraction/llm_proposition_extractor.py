@@ -21,7 +21,7 @@ class LLMPropositionExtractor(BasePropositionExtractor):
         # External
         model: BaseLLM,
         # Internal
-        prompt_template_name_or_path: str = "proposition_extraction_02",
+        prompt_template_name_or_path: str = "proposition_extraction_03",
     ) -> None:
 
         self.model = model
