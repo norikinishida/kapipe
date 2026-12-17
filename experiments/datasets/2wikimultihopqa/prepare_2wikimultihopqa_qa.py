@@ -43,9 +43,9 @@ def process_split(
     assert isinstance(dataset, IterableDataset)
 
     questions: list[dict[str, Any]] = []
-    gold_contexts: list[dict[str, Any]] = []
-    sentence_level_gold_contexts: list[dict[str, Any]] = []
-    gold_contexts_with_distractors: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
+    sentence_level_gold_passages_for_questions: list[dict[str, Any]] = []
+    gold_passages_with_distractors_for_questions: list[dict[str, Any]] = []
 
     # Convert every QA instance and its context annotations
     for data in tqdm(dataset, desc=f"Processing {source_split}"):
@@ -90,7 +90,7 @@ def process_split(
         assert isinstance(context_sentence_lists, list)
         assert len(context_titles) == len(context_sentence_lists)
 
-        # Convert all provided paragraphs into the common context format
+        # Convert all provided paragraphs into the common passage format
         all_passages: list[dict[str, str]] = []
         sentences_by_title: dict[str, list[str]] = {}
         passage_key_by_title: dict[str, str] = {}
@@ -174,76 +174,76 @@ def process_split(
             for passage in gold_passages
         } == supporting_title_set
 
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": gold_passages,
+                "passages": gold_passages,
             }
         )
-        sentence_level_gold_contexts.append(
+        sentence_level_gold_passages_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": sentence_level_passages,
+                "passages": sentence_level_passages,
             }
         )
-        gold_contexts_with_distractors.append(
+        gold_passages_with_distractors_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": all_passages,
+                "passages": all_passages,
             }
         )
 
     # Define the four output files
     output_file_path = os.path.join(output_dir, f"{output_split}.json")
-    gold_contexts_output_file_path = os.path.join(
+    gold_passages_output_file_path = os.path.join(
         output_dir,
-        f"{output_split}.gold_contexts.json",
+        f"{output_split}.gold_passages.json",
     )
-    sentence_level_gold_contexts_output_file_path = os.path.join(
+    sentence_level_gold_passages_output_file_path = os.path.join(
         output_dir,
-        f"{output_split}.gold_contexts_at_sentence_level.json",
+        f"{output_split}.gold_passages_at_sentence_level.json",
     )
-    gold_contexts_with_distractors_output_file_path = os.path.join(
+    gold_passages_with_distractors_output_file_path = os.path.join(
         output_dir,
-        f"{output_split}.gold_contexts_with_distractors.json",
+        f"{output_split}.gold_passages_with_distractors.json",
     )
 
-    # Save the QA instances and the three context variants
+    # Save the QA instances and the three passage variants
     utils.write_json(
         output_file_path,
         questions,
         ensure_ascii=False,
     )
     utils.write_json(
-        gold_contexts_output_file_path,
-        gold_contexts,
+        gold_passages_output_file_path,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
     utils.write_json(
-        sentence_level_gold_contexts_output_file_path,
-        sentence_level_gold_contexts,
+        sentence_level_gold_passages_output_file_path,
+        sentence_level_gold_passages_for_questions,
         ensure_ascii=False,
     )
     utils.write_json(
-        gold_contexts_with_distractors_output_file_path,
-        gold_contexts_with_distractors,
+        gold_passages_with_distractors_output_file_path,
+        gold_passages_with_distractors_for_questions,
         ensure_ascii=False,
     )
 
     print(f"Processed and saved {len(questions)} questions into {output_file_path}")
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {gold_contexts_output_file_path}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {gold_passages_output_file_path}"
     )
     print(
-        f"Processed and saved {len(sentence_level_gold_contexts)} "
-        "sentence-level gold-context instances into "
-        f"{sentence_level_gold_contexts_output_file_path}"
+        f"Processed and saved {len(sentence_level_gold_passages_for_questions)} "
+        "sentence-level gold passage records into "
+        f"{sentence_level_gold_passages_output_file_path}"
     )
     print(
-        f"Processed and saved {len(gold_contexts_with_distractors)} "
-        "gold-context-with-distractor instances into "
-        f"{gold_contexts_with_distractors_output_file_path}"
+        f"Processed and saved {len(gold_passages_with_distractors_for_questions)} "
+        "gold passage records with distractors into "
+        f"{gold_passages_with_distractors_output_file_path}"
     )
 
 

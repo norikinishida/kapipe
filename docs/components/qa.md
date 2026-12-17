@@ -1,8 +1,8 @@
 # Question Answering (`kapipe.qa`)
 
-**Question Answering (QA)** answers a question with or without context passages.
+**Question Answering (QA)** answers a question with or without context.
 
-This component takes a question and optional contexts, and returns the question with a generated answer.
+This component takes a question and optional context texts, and returns the question with a generated answer.
 
 ## Input
 
@@ -22,42 +22,13 @@ A question is represented as a dictionary with the following fields.
 
 Contexts are optional.
 
-Contexts are represented as a dictionary with the following fields.
-
-| Field | Type | Description |
-|---|---|---|
-| `question_key` | `str` | Unique question identifier |
-| `contexts` | `list[dict]` | Context passages |
-
-Each context passage contains the following fields.
-
-| Field | Type | Description |
-|---|---|---|
-| `passage_key` | `str` | Unique passage identifier |
-| `title` | `str` | Passage title, if available |
-| `text` | `str` | Passage text |
+Pass contexts as a list of strings (`list[str]`) using the `context_texts` argument. To answer without context, omit `context_texts` or pass `None` or an empty list.
 
 ```json
-{
-    "question_key": "question#001",
-    "contexts": [
-        {
-            "passage_key": "passage#002",
-            "title": "CCNU (lomustine) toxicity in dogs: a retrospective study (2002-07).",
-            "text": "OBJECTIVE: To describe the incidence of haematological, renal, hepatic and gastrointestinal toxicities in tumour-bearing dogs ...",
-            "score": 0.7051769495010376,
-            "rank": 1
-        },
-        {
-            "passage_key": "passage#003",
-            "title": "Reduced cardiotoxicity and preserved antitumor efficacy of liposome-encapsulated doxorubicin and cyclophosphamide compared with ...",
-            "text": "PURPOSE: To determine whether Myocet (liposome-encapsulated doxorubicin; The Liposome Company, Elan Corporation, Princeton, ...",
-            "score": 0.5899654626846313,
-            "rank": 2
-        },
-        ...
-    ]
-}
+[
+    "CCNU (lomustine) toxicity in dogs: a retrospective study (2002-07). : OBJECTIVE: To describe the incidence of haematological, renal, hepatic and gastrointestinal toxicities in tumour-bearing dogs ...",
+    "Reduced cardiotoxicity and preserved antitumor efficacy of liposome-encapsulated doxorubicin and cyclophosphamide compared with ... : PURPOSE: To determine whether Myocet (liposome-encapsulated doxorubicin; The Liposome Company, Elan Corporation, Princeton, ..."
+]
 ```
 
 ## Output
@@ -115,10 +86,10 @@ answerer = LLMQA(
     n_contexts=10,
 )
 
-# Answer a question with retrieved contexts
+# Answer a question with context texts
 result_question = answerer.answer(
     question=question,
-    contexts_for_question=contexts_for_question,
+    context_texts=context_texts,
 )
 ```
 
@@ -136,10 +107,10 @@ answerer = LLMQA(
     prompt_template_name_or_path="qa_04_without_context",
 )
 
-# Answer a question without retrieved contexts
+# Answer a question without context
 result_question = answerer.answer(
     question=question,
-    contexts_for_question=None,
+    context_texts=None,
 )
 ```
 
@@ -151,26 +122,28 @@ result_question = answerer.answer(
 # Submit all question-answering prompts to one or more OpenAI batches
 batch_ids = answerer.submit_batch(
     questions=questions,
-    contexts=contexts,
+    context_texts_list=context_texts_list,
 )
 
 # Fetch and process the results after all OpenAI batches are complete
 result_questions = answerer.fetch_and_process_batch(
     questions=questions,
-    contexts=contexts,
+    context_texts_list=context_texts_list,
     batch_ids=batch_ids,
 )
 ```
 
 `submit_batch()` automatically splits requests into batches containing at most 50,000 requests and 200 MB of JSONL input. It returns the batch IDs in submission order, and `fetch_and_process_batch()` merges their responses in the original question order.
 
-Pass the same `questions` and `contexts` in the same order to both methods. The two lists must have the same length. Keep the model settings, prompt template, and `n_contexts` unchanged between submission and fetching. `fetch_and_process_batch()` raises a `RuntimeError` if any OpenAI batch is incomplete or contains failed requests.
+`context_texts_list` is optional. When provided, it must contain one entry per question, in the order of `questions`. Each entry is a list of strings or `None`. Omit `context_texts_list` to answer all questions without context.
+
+Pass the same `questions` and `context_texts_list` in the same order to both methods. Keep the model settings, prompt template, and `n_contexts` unchanged between submission and fetching. `fetch_and_process_batch()` raises a `RuntimeError` if any OpenAI batch is incomplete or contains failed requests.
 
 ## Context Usage
 
-If `contexts_for_question` is provided, the retrieved passages are inserted into the QA prompt.
+`LLMQA` inserts the context texts into `{contexts_prompt}` when the prompt template includes that placeholder.
 
-The `n_contexts` argument controls how many passages are used. If `n_contexts` is `-1`, all contexts are used.
+The `n_contexts` argument controls how many texts are used from the start of `context_texts`. If `n_contexts` is `-1`, all texts are used.
 
 ## Custom Prompt Templates
 

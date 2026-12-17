@@ -26,7 +26,7 @@ SEARCH_BATCH_SIZE = 10
 
 def main(args: argparse.Namespace) -> None:
     input_questions_file: str = args.input_questions_file
-    input_gold_contexts_file: str = args.input_gold_contexts_file
+    input_gold_passages_file: str = args.input_gold_passages_file
     input_articles_file: str = args.input_articles_file
     index_dir: str = args.index_dir
     output_articles_file: str = args.output_articles_file
@@ -43,16 +43,16 @@ def main(args: argparse.Namespace) -> None:
 
     logger.info("Loaded %d filtered test questions", len(questions))
 
-    # Load the complete test gold contexts and index them by question key
-    gold_contexts = utils.read_json(input_gold_contexts_file)
-    question_key_to_gold_contexts = {
-        gold_contexts_for_question["question_key"]: (
-            gold_contexts_for_question["contexts"]
+    # Load the complete test gold passages and index them by question key
+    gold_passages_for_questions = utils.read_json(input_gold_passages_file)
+    question_key_to_gold_passages = {
+        passages_for_question["question_key"]: (
+            passages_for_question["passages"]
         )
-        for gold_contexts_for_question in gold_contexts
+        for passages_for_question in gold_passages_for_questions
     }
-    if len(question_key_to_gold_contexts) != len(gold_contexts):
-        raise ValueError("Found duplicate question keys in gold contexts")
+    if len(question_key_to_gold_passages) != len(gold_passages_for_questions):
+        raise ValueError("Found duplicate question keys in gold passages")
 
     # Instantiate Contriever
     logger.info("Loading Contriever model: %s", MODEL_NAME)
@@ -102,13 +102,13 @@ def main(args: argparse.Namespace) -> None:
     # Collect every official gold article before adding retrieval results
     selected_passage_keys: set[str] = set()
     for question in questions:
-        contexts = question_key_to_gold_contexts[question["question_key"]]
-        if len(contexts) != 1:
+        gold_passages = question_key_to_gold_passages[question["question_key"]]
+        if len(gold_passages) != 1:
             raise ValueError(
-                "Expected one gold context for "
-                f"{question['question_key']}, but found {len(contexts)}"
+                "Expected one gold passage for "
+                f"{question['question_key']}, but found {len(gold_passages)}"
             )
-        selected_passage_keys.add(contexts[0]["passage_key"])
+        selected_passage_keys.add(gold_passages[0]["passage_key"])
     gold_article_count = len(selected_passage_keys)
     logger.info("Collected %d unique gold passage keys", gold_article_count)
 
@@ -219,7 +219,7 @@ if __name__ == "__main__":
         required=True,
     )
     parser.add_argument(
-        "--input_gold_contexts_file",
+        "--input_gold_passages_file",
         type=str,
         required=True,
     )

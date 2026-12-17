@@ -34,8 +34,8 @@ def main(args: argparse.Namespace) -> None:
     # Convert questions and both official positive-document annotations
     (
         questions,
-        gold_contexts,
-        evidence_contexts,
+        gold_passages_for_questions,
+        evidence_passages_for_questions,
         referenced_docid_to_document,
     ) = convert_questions(dataset=dataset)
 
@@ -52,13 +52,13 @@ def main(args: argparse.Namespace) -> None:
     # Create the QA output directory after all corpus checks succeed
     utils.mkdir(output_dir)
     output_questions_file = os.path.join(output_dir, "test.json")
-    output_gold_contexts_file = os.path.join(
+    output_gold_passages_file = os.path.join(
         output_dir,
-        "test.gold_contexts.json",
+        "test.gold_passages.json",
     )
-    output_evidence_contexts_file = os.path.join(
+    output_evidence_passages_file = os.path.join(
         output_dir,
-        "test.evidence_contexts.json",
+        "test.evidence_passages.json",
     )
 
     # Save questions in the common KAPipe QA representation
@@ -70,15 +70,15 @@ def main(args: argparse.Namespace) -> None:
 
     # Save final-answer-bearing documents for DCI-style coverage evaluation
     utils.write_json(
-        output_gold_contexts_file,
-        gold_contexts,
+        output_gold_passages_file,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
 
     # Save all clue-supporting documents for official Evidence Recall
     utils.write_json(
-        output_evidence_contexts_file,
-        evidence_contexts,
+        output_evidence_passages_file,
+        evidence_passages_for_questions,
         ensure_ascii=False,
     )
 
@@ -87,12 +87,12 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {output_gold_passages_file}"
     )
     print(
-        f"Processed and saved {len(evidence_contexts)} evidence-context "
-        f"instances into {output_evidence_contexts_file}"
+        f"Processed and saved {len(evidence_passages_for_questions)} evidence passage "
+        f"records into {output_evidence_passages_file}"
     )
 
 
@@ -105,8 +105,8 @@ def convert_questions(
     dict[str, dict[str, str]],
 ]:
     questions: list[dict[str, Any]] = []
-    gold_contexts: list[dict[str, Any]] = []
-    evidence_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
+    evidence_passages_for_questions: list[dict[str, Any]] = []
     referenced_docid_to_document: dict[str, dict[str, str]] = {}
     seen_query_ids: set[str] = set()
 
@@ -169,23 +169,23 @@ def convert_questions(
                 "query_id": query_id,
             }
         )
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": gold_documents,
+                "passages": gold_documents,
             }
         )
-        evidence_contexts.append(
+        evidence_passages_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts": evidence_documents,
+                "passages": evidence_documents,
             }
         )
 
     return (
         questions,
-        gold_contexts,
-        evidence_contexts,
+        gold_passages_for_questions,
+        evidence_passages_for_questions,
         referenced_docid_to_document,
     )
 

@@ -11,10 +11,10 @@ def main(args):
 
     utils.mkdir(os.path.dirname(path_output_file))
 
-    contexts = utils.read_json(path_input_file)
-    print(f"Loaded gold contexts for {len(contexts)} questions from {path_input_file}")
+    gold_passages_for_questions = utils.read_json(path_input_file)
+    print(f"Loaded gold passages for {len(gold_passages_for_questions)} questions from {path_input_file}")
 
-    passages = [tuple(c.items()) for contexts_for_question in contexts for c in contexts_for_question["contexts"]]
+    passages = [tuple(c.items()) for passages_for_question in gold_passages_for_questions for c in passages_for_question["passages"]]
     passages = list(set(passages)) # list[tuple[tuple]]
     print(f"Extracted {len(passages)} unique passages")
     passages = [

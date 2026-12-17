@@ -28,12 +28,12 @@ def main(args: argparse.Namespace) -> None:
     article_key_to_passage_key: dict[tuple[str, str], str] = {}
 
     # Convert both overlapping CONFACT evaluation splits independently
-    modc_questions, modc_gold_contexts = convert_split(
+    modc_questions, modc_gold_passages_for_questions = convert_split(
         original_data=original_modc,
         split="modc",
         article_key_to_passage_key=article_key_to_passage_key,
     )
-    humc_questions, humc_gold_contexts = convert_split(
+    humc_questions, humc_gold_passages_for_questions = convert_split(
         original_data=original_humc,
         split="humc",
         article_key_to_passage_key=article_key_to_passage_key,
@@ -41,22 +41,22 @@ def main(args: argparse.Namespace) -> None:
 
     # Ensure shared passage keys denote exactly the same released passages
     validate_shared_passages(
-        modc_gold_contexts=modc_gold_contexts,
-        humc_gold_contexts=humc_gold_contexts,
+        modc_gold_passages_for_questions=modc_gold_passages_for_questions,
+        humc_gold_passages_for_questions=humc_gold_passages_for_questions,
     )
 
     # Keep exactly one ModC corpus article for each assigned passage key
     passage_key_to_article: dict[str, dict[str, str]] = {}
-    for contexts_for_question in modc_gold_contexts:
-        for context in contexts_for_question["contexts"]:
-            passage_key = context["passage_key"]
+    for passages_for_question in modc_gold_passages_for_questions:
+        for passage in passages_for_question["passages"]:
+            passage_key = passage["passage_key"]
             if passage_key in passage_key_to_article:
-                if context != passage_key_to_article[passage_key]:
+                if passage != passage_key_to_article[passage_key]:
                     raise ValueError(
                         f"Conflicting CONFACT article: {passage_key}"
                     )
             else:
-                passage_key_to_article[passage_key] = context
+                passage_key_to_article[passage_key] = passage
 
     articles = list(passage_key_to_article.values())
     if len(articles) != len(article_key_to_passage_key):
@@ -78,14 +78,14 @@ def main(args: argparse.Namespace) -> None:
     )
 
     # Save each split using the repository-wide QA filename convention
-    for split, questions, gold_contexts in [
-        ("modc", modc_questions, modc_gold_contexts),
-        ("humc", humc_questions, humc_gold_contexts),
+    for split, questions, gold_passages_for_questions in [
+        ("modc", modc_questions, modc_gold_passages_for_questions),
+        ("humc", humc_questions, humc_gold_passages_for_questions),
     ]:
         output_questions_file = os.path.join(output_dir, f"{split}.json")
-        output_gold_contexts_file = os.path.join(
+        output_gold_passages_file = os.path.join(
             output_dir,
-            f"{split}.gold_contexts.json",
+            f"{split}.gold_passages.json",
         )
 
         utils.write_json(
@@ -94,8 +94,8 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
         )
         utils.write_json(
-            output_gold_contexts_file,
-            gold_contexts,
+            output_gold_passages_file,
+            gold_passages_for_questions,
             ensure_ascii=False,
         )
 
@@ -104,8 +104,8 @@ def main(args: argparse.Namespace) -> None:
             f"{output_questions_file}"
         )
         print(
-            f"Processed and saved {len(gold_contexts)} {split} "
-            f"gold-context instances into {output_gold_contexts_file}"
+            f"Processed and saved {len(gold_passages_for_questions)} {split} "
+            f"gold passage records into {output_gold_passages_file}"
         )
 
 
@@ -128,7 +128,7 @@ def convert_split(
     assert split in {"modc", "humc"}
 
     questions: list[dict[str, Any]] = []
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
     seen_question_keys: set[str] = set()
     seen_evidence_ids: set[str] = set()
 
@@ -170,7 +170,7 @@ def convert_split(
         }
 
         # Retain only model-facing passage content, identity, and source URL
-        contexts = convert_evidence(
+        passages = convert_evidence(
             evidence_list=data["evidence_url"],
             question_id=data["id"],
             question_key=question_key,
@@ -178,15 +178,15 @@ def convert_split(
             seen_evidence_ids=seen_evidence_ids,
             article_key_to_passage_key=article_key_to_passage_key,
         )
-        contexts_for_question = {
+        passages_for_question = {
             "question_key": question_key,
-            "contexts": contexts,
+            "passages": passages,
         }
 
         questions.append(question)
-        gold_contexts.append(contexts_for_question)
+        gold_passages_for_questions.append(passages_for_question)
 
-    return questions, gold_contexts
+    return questions, gold_passages_for_questions
 
 
 def validate_question_record(
@@ -231,8 +231,8 @@ def convert_evidence(
     seen_evidence_ids: set[str],
     article_key_to_passage_key: dict[tuple[str, str], str],
 ) -> list[dict[str, str]]:
-    contexts: list[dict[str, str]] = []
-    seen_context_passage_keys: set[str] = set()
+    passages: list[dict[str, str]] = []
+    seen_passage_keys: set[str] = set()
 
     # Convert every non-empty released webpage to the common Passage format
     for evidence in evidence_list:
@@ -267,12 +267,12 @@ def convert_evidence(
             )
         passage_key = article_key_to_passage_key[article_key]
 
-        # Keep each canonical article at most once within one gold context
-        if passage_key in seen_context_passage_keys:
+        # Keep each canonical article at most once within one question's gold passages
+        if passage_key in seen_passage_keys:
             continue
-        seen_context_passage_keys.add(passage_key)
+        seen_passage_keys.add(passage_key)
 
-        contexts.append(
+        passages.append(
             {
                 "passage_key": passage_key,
                 "text": evidence["content"],
@@ -280,7 +280,7 @@ def convert_evidence(
             }
         )
 
-    return contexts
+    return passages
 
 
 def validate_evidence_record(
@@ -325,20 +325,20 @@ def validate_evidence_record(
 
 
 def validate_shared_passages(
-    modc_gold_contexts: list[dict[str, Any]],
-    humc_gold_contexts: list[dict[str, Any]],
+    modc_gold_passages_for_questions: list[dict[str, Any]],
+    humc_gold_passages_for_questions: list[dict[str, Any]],
 ) -> None:
     # Index ModC passages because HumC is an overlapping subset of ModC
     modc_passage_key_to_passage = {
         passage["passage_key"]: passage
-        for contexts_for_question in modc_gold_contexts
-        for passage in contexts_for_question["contexts"]
+        for passages_for_question in modc_gold_passages_for_questions
+        for passage in passages_for_question["passages"]
     }
 
     # Validate that every HumC passage has a corresponding ModC passage 
     # with the same content.
-    for contexts_for_question in humc_gold_contexts:
-        for passage in contexts_for_question["contexts"]:
+    for passages_for_question in humc_gold_passages_for_questions:
+        for passage in passages_for_question["passages"]:
             passage_key = passage["passage_key"]
             if passage_key not in modc_passage_key_to_passage:
                 raise ValueError(

@@ -32,7 +32,7 @@ def main(args: argparse.Namespace) -> None:
     input_repository_dir: str = args.input_repository_dir
     output_articles_file: str = args.output_articles_file
     output_questions_file: str = args.output_questions_file
-    output_gold_contexts_file: str = args.output_gold_contexts_file
+    output_gold_passages_file: str = args.output_gold_passages_file
 
     # Resolve every official MDCR input used by the conversion
     input_data_dir = os.path.join(
@@ -92,7 +92,7 @@ def main(args: argparse.Namespace) -> None:
         article["document_id"]: article
         for article in articles
     }
-    gold_contexts = build_gold_contexts(
+    gold_passages_for_questions = build_gold_passages(
         questions=questions,
         document_id_to_document=document_id_to_document,
     )
@@ -105,7 +105,7 @@ def main(args: argparse.Namespace) -> None:
     for output_file in [
         output_articles_file,
         output_questions_file,
-        output_gold_contexts_file,
+        output_gold_passages_file,
     ]:
         utils.mkdir(os.path.dirname(output_file))
 
@@ -120,8 +120,8 @@ def main(args: argparse.Namespace) -> None:
         ensure_ascii=False,
     )
     utils.write_json(
-        output_gold_contexts_file,
-        gold_contexts,
+        output_gold_passages_file,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
 
@@ -134,8 +134,8 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {output_gold_passages_file}"
     )
 
 
@@ -419,26 +419,26 @@ def convert_condition(
     }
 
 
-def build_gold_contexts(
+def build_gold_passages(
     questions: list[dict[str, Any]],
     document_id_to_document: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
 
     # Resolve every hidden MDCR document index to its complete corpus record
     for question in questions:
-        contexts = [
+        passages = [
             document_id_to_document[document_id]
             for document_id in question["gold_document_ids"]
         ]
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question["question_key"],
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
-    return gold_contexts
+    return gold_passages_for_questions
 
 
 if __name__ == "__main__":
@@ -459,7 +459,7 @@ if __name__ == "__main__":
         required=True,
     )
     parser.add_argument(
-        "--output_gold_contexts_file",
+        "--output_gold_passages_file",
         type=str,
         required=True,
     )

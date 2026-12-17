@@ -300,7 +300,7 @@ The contents of `passage_retrieval_index/` depend on the selected Passage Retrie
 
 ## Inference Output
 
-Each output preserves the fields returned by the Question Answering component and adds `contexts`, containing the report chunks returned by Passage Retrieval.
+Each output preserves the fields returned by the Question Answering component and adds `passages`, containing the report chunks returned by Passage Retrieval.
 
 The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
 

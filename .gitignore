@@ -164,13 +164,17 @@ cython_debug/
 # VS Code
 .vscode/settings.json
 
+# Codex
+/.aws/
+/.agents/
+/.codex/
+
 #############
 # Specific to this repository
 #############
 
 # Experiment results
 **/results/
-experiments/graphrag/temp_*
 
 # Temporary files
 _tmp*
@@ -178,5 +182,3 @@ _legacy*
 _old*
 raiden*.sh
 raiden*.sh.o*
-
-experiments/project080/*

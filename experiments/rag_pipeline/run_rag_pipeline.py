@@ -59,7 +59,7 @@ def main(args: argparse.Namespace) -> None:
     # Evaluation
     do_evaluation: bool = args.do_evaluation
     gold_questions_path: str | None = args.gold_answers
-    gold_contexts_path: str | None = args.gold_contexts
+    gold_passages_path: str | None = args.gold_passages
 
     # External Index
     external_index_dir: str | None = args.external_index_dir
@@ -312,13 +312,13 @@ def main(args: argparse.Namespace) -> None:
                 ret_scores: dict[str, Any] = (
                     evaluation.passage_retrieval.precision_recall_at_k(
                         pred_path=output_questions_path,
-                        gold_path=gold_contexts_path,
+                        gold_path=gold_passages_path,
                     )
                 )
                 ret_scores.update(
                     evaluation.passage_retrieval.ndcg_at_k(
                         pred_path=output_questions_path,
-                        gold_path=gold_contexts_path,
+                        gold_path=gold_passages_path,
                     )
                 )
                 scores: dict[str, Any] = {
@@ -478,7 +478,7 @@ if __name__ == "__main__":
     # Evaluation
     parser.add_argument("--do_evaluation", action="store_true")
     parser.add_argument("--gold_answers", type=str, default=None)
-    parser.add_argument("--gold_contexts", type=str, default=None)
+    parser.add_argument("--gold_passages", type=str, default=None)
 
     # External Index
     parser.add_argument("--external_index_dir", type=str, default=None)

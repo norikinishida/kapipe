@@ -26,7 +26,7 @@ MYPREFIX=example
 
 # (optional) Evaluation
 GOLD_QUESTIONS=${STORAGE_DATA}/examples/qa/questions_with_answers.json
-GOLD_CONTEXTS=${STORAGE_DATA}/examples/qa/questions.gold_contexts.json
+GOLD_PASSAGES=${STORAGE_DATA}/examples/qa/questions.gold_passages.json
 
 # (optional) External Index
 EXTERNAL_INDEX_DIR=
@@ -99,7 +99,7 @@ if [ "${ACTIONTYPE}" = "inference" ] || [ "${ACTIONTYPE}" = "all" ]; then
         --actiontype inference \
         --do_evaluation \
         --gold_answers ${GOLD_QUESTIONS} \
-        --gold_contexts ${GOLD_CONTEXTS} \
+        --gold_passages ${GOLD_PASSAGES} \
         "${EXTERNAL_INDEX_ARGS[@]}" \
         "${BATCH_MODE_ARGS[@]}"
 fi

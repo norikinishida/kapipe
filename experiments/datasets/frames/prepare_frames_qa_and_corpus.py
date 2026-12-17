@@ -16,7 +16,7 @@ def main(args: argparse.Namespace) -> None:
     wikipedia_config: str = args.wikipedia_config
     output_articles_file: str = args.output_articles_file
     output_questions_file: str = args.output_questions_file
-    output_gold_contexts_file: str = args.output_gold_contexts_file
+    output_gold_passages_file: str = args.output_gold_passages_file
 
     # Validate the official annotations before loading the large corpus
     if not os.path.isfile(input_questions_file):
@@ -64,8 +64,8 @@ def main(args: argparse.Namespace) -> None:
                 f"missing articles {missing_titles}"
             )
 
-    # Build article-level gold contexts in the official evidence order
-    gold_contexts = build_gold_contexts(
+    # Build article-level gold passages in the official evidence order
+    gold_passages_for_questions = build_gold_passages(
         questions=questions,
         evidence_lists=evidence_lists,
         title_to_article=title_to_article,
@@ -77,11 +77,11 @@ def main(args: argparse.Namespace) -> None:
         exist_ok=True,
     )
     os.makedirs(
-        os.path.dirname(output_gold_contexts_file),
+        os.path.dirname(output_gold_passages_file),
         exist_ok=True,
     )
 
-    # Save the common KAPipe QA and gold-context representations
+    # Save the common KAPipe QA and gold passage representations
     with open(output_questions_file, "w", encoding="utf-8") as file:
         json.dump(
             questions,
@@ -89,9 +89,9 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
             indent=4,
         )
-    with open(output_gold_contexts_file, "w", encoding="utf-8") as file:
+    with open(output_gold_passages_file, "w", encoding="utf-8") as file:
         json.dump(
-            gold_contexts,
+            gold_passages_for_questions,
             file,
             ensure_ascii=False,
             indent=4,
@@ -107,8 +107,8 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances "
-        f"into {output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records "
+        f"into {output_gold_passages_file}"
     )
 
 
@@ -334,26 +334,26 @@ def decode_tfds_text(value: Any) -> str:
     return value
 
 
-def build_gold_contexts(
+def build_gold_passages(
     questions: list[dict[str, Any]],
     evidence_lists: list[list[dict[str, str]]],
     title_to_article: dict[str, dict[str, str]],
 ) -> list[dict[str, Any]]:
     assert len(questions) == len(evidence_lists)
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
 
     for question, evidence_list in zip(
         questions,
         evidence_lists,
         strict=True,
     ):
-        contexts: list[dict[str, Any]] = []
+        passages: list[dict[str, Any]] = []
 
         # Preserve unavailable evidence with its normalized title and an empty body
         for evidence in evidence_list:
             title = evidence["title"]
             if title in title_to_article:
-                contexts.append(
+                passages.append(
                     {
                         "passage_key": title_to_article[title]["passage_key"],
                         "title": title,
@@ -362,7 +362,7 @@ def build_gold_contexts(
                     }
                 )
             else:
-                contexts.append(
+                passages.append(
                     {
                         "passage_key": f"wikipedia/{title}",
                         "title": title,
@@ -371,14 +371,14 @@ def build_gold_contexts(
                     }
                 )
 
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question["question_key"],
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
-    return gold_contexts
+    return gold_passages_for_questions
 
 
 if __name__ == "__main__":
@@ -404,7 +404,7 @@ if __name__ == "__main__":
         required=True,
     )
     parser.add_argument(
-        "--output_gold_contexts_file",
+        "--output_gold_passages_file",
         type=str,
         required=True,
     )

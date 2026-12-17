@@ -1,7 +1,7 @@
 [
     {
         "question_key": "question#001",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "passage#002",
                 "title": "CCNU (lomustine) toxicity in dogs: a retrospective study (2002-07).",
@@ -27,7 +27,7 @@
     },
     {
         "question_key": "question#002",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "passage#003",
                 "title": "Delayed asystolic cardiac arrest after diltiazem overdose; resuscitation with high dose intravenous calcium.",

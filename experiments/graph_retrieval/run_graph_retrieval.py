@@ -26,7 +26,7 @@ def main(args):
 
     # Input Data
     input_graph_path = args.input_graph
-    input_anchor_contexts_path = args.input_anchor_contexts
+    input_anchor_passages_path = args.input_anchor_passages
 
     # Output Path
     results_dir = args.results_dir
@@ -50,7 +50,7 @@ def main(args):
     utils.mkdir(base_output_path)
 
     # Extract the base filename
-    base_filename = os.path.splitext(os.path.basename(input_anchor_contexts_path))[0]
+    base_filename = os.path.splitext(os.path.basename(input_anchor_passages_path))[0]
 
     # Set logger
     set_logger(
@@ -74,10 +74,10 @@ def main(args):
     logging.info(f"Number of nodes: {graph.number_of_nodes()}")
     logging.info(f"Number of edges: {graph.number_of_edges()}")
 
-    # Load anchor contexts (queries)
-    logging.info("Loading anchor contexts (queries) ...")
-    anchor_contexts = utils.read_json(input_anchor_contexts_path)
-    logging.info(f"Number of anchor contexts (queries): {len(anchor_contexts)}")
+    # Load anchor passages (queries)
+    logging.info("Loading anchor passages (queries) ...")
+    anchor_passages_for_questions = utils.read_json(input_anchor_passages_path)
+    logging.info(f"Number of anchor passages (queries): {len(anchor_passages_for_questions)}")
 
     ##################
     # Method Instantiation
@@ -101,20 +101,21 @@ def main(args):
     # Method Execution
     ##################
 
-    logging.info(f"Applying the Graph Retrieval component to graph in {input_graph_path} with queries (anchors) in {input_anchor_contexts_path} ...")
+    logging.info(f"Applying the Graph Retrieval component to graph in {input_graph_path} with queries (anchors) in {input_anchor_passages_path} ...")
 
     # Build the graph index
     retriever.make_index(graph=graph)
 
     # Apply the Graph Retrieval component to the graph
-    for context_i, anchor_contexts_for_question in tqdm(
-        enumerate(anchor_contexts),
-        total=len(anchor_contexts)
+    subgraphs_for_questions = []
+    for anchor_passages_for_question in tqdm(
+        anchor_passages_for_questions,
+        total=len(anchor_passages_for_questions),
     ):
         # Extract the anchor node IDs for the current question
         anchor_node_ids: list[str] = [
             passage["passage_key"]
-            for passage in anchor_contexts_for_question["contexts"]
+            for passage in anchor_passages_for_question["passages"]
         ]
 
         # Retrieve neighborhood nodes and edges based on the anchor passages
@@ -124,17 +125,19 @@ def main(args):
         )
 
         # Replace the anchor passages with the retrieved subgraph
-        anchor_contexts[context_i]["contexts"] = None
-        anchor_contexts[context_i]["nodes"] = nodes
-        anchor_contexts[context_i]["edges"] = edges
+        subgraph_for_question: dict[str, object] = anchor_passages_for_question.copy()
+        # del subgraph_for_question["passages"]
+        subgraph_for_question["nodes"] = nodes
+        subgraph_for_question["edges"] = edges
+        subgraphs_for_questions.append(subgraph_for_question)
 
     # Save the Graph Retrieval results
-    output_contexts_path = os.path.join(
+    output_subgraphs_path = os.path.join(
         base_output_path,
-        f"{base_filename}.graph_contexts.json"
+        f"{base_filename}.subgraphs.json"
     )
-    utils.write_json(output_contexts_path, anchor_contexts)
-    logging.info(f"Saved Graph Retrieval results to {output_contexts_path}")
+    utils.write_json(output_subgraphs_path, subgraphs_for_questions)
+    logging.info(f"Saved Graph Retrieval results to {output_subgraphs_path}")
 
     ##################
     # Closing
@@ -172,7 +175,7 @@ if __name__ == "__main__":
 
     # Input Data
     parser.add_argument("--input_graph", type=str, required=True)
-    parser.add_argument("--input_anchor_contexts", type=str, required=True)
+    parser.add_argument("--input_anchor_passages", type=str, required=True)
 
     # Output Path
     parser.add_argument("--results_dir", type=str, required=True)

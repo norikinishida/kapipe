@@ -55,7 +55,7 @@ def main(args):
     # Evaluation
     do_evaluation = args.do_evaluation
     gold_questions_path = args.gold_answers
-    gold_contexts_path = args.gold_contexts
+    gold_passages_path = args.gold_passages
 
     ##################
     # Logging Setup
@@ -208,7 +208,7 @@ def main(args):
             "question_key": question["question_key"],
             "question": question["question"],
             "output_answer": trajectory.final_answer,
-            "contexts": retrieved_passages,
+            "passages": retrieved_passages,
             "agent_trajectory": asdict(trajectory),
         }
         result_questions.append(result_question)
@@ -233,11 +233,11 @@ def main(args):
     ##################
 
     if do_evaluation:
-        # Validate that gold answers and contexts are provided
+        # Validate that gold answers and passages are provided
         if gold_questions_path is None:
             raise ValueError("--gold_answers is required when --do_evaluation is set")
-        if gold_contexts_path is None:
-            raise ValueError("--gold_contexts is required when --do_evaluation is set") 
+        if gold_passages_path is None:
+            raise ValueError("--gold_passages is required when --do_evaluation is set")
 
         # Evaluate the prediction results
         qa_scores = evaluation.qa.accuracy(
@@ -254,12 +254,12 @@ def main(args):
         )
         ret_scores = evaluation.passage_retrieval.precision_recall_at_k(
             pred_path=output_questions_path,
-            gold_path=gold_contexts_path,
+            gold_path=gold_passages_path,
         )
         ret_scores.update(
             evaluation.passage_retrieval.ndcg_at_k(
                 pred_path=output_questions_path,
-                gold_path=gold_contexts_path,
+                gold_path=gold_passages_path,
             )
         )
         scores = {
@@ -459,7 +459,7 @@ if __name__ == "__main__":
     # Evaluation
     parser.add_argument("--do_evaluation", action="store_true")
     parser.add_argument("--gold_answers", type=str, default=None)
-    parser.add_argument("--gold_contexts", type=str, default=None)
+    parser.add_argument("--gold_passages", type=str, default=None)
 
     args = parser.parse_args()
 

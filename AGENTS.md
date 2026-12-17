@@ -2,8 +2,11 @@
 
 ## Scope of Work
 
-- The user edits the code.
-- Only provide proposed code changes and explanations.
+KAPipe is a research repository. The primary goal is to understand the techniques to realize knowledge acquisition pipelines.
+
+- AI agents may inspect the repository, explain their findings, and propose changes.
+- For each proposed change, explain what would change and why so that a human can review it.
+- Every change to the repository must be reviewed and applied by a human.
 - Never create or edit files unless explicitly instructed by the user.
 - Files may change dynamically. Always check the latest contents of relevant files before answering, suggesting changes, or writing code.
 
@@ -21,13 +24,12 @@
 
 ## Editable Installation
 
-- Install the repository root in editable mode from each experiment's virtual environment.
-- With an editable installation, changes to `kapipe/` are immediately reflected in each experiment without reinstallation.
+- To run an experiment against your local KAPipe checkout, install KAPipe in editable mode from the experiment's virtual environment. With an editable installation, changes to `kapipe/` are immediately reflected in each experiment without reinstallation.
 
 ```bash
 cd experiments/<experiment_name>
 pyenv local <your-python-environment-name>
-python -m pip install -e ~/projects/kapipe
+python -m pip install -e ../..
 ```
 
 ## Dependency Management
@@ -35,7 +37,7 @@ python -m pip install -e ~/projects/kapipe
 - Manage dependencies directly used by the KAPipe library (`kapipe/`) in the root `pyproject.toml`.
 - Keep the dependencies in the root `requirements.txt` and `pyproject.toml` consistent.
 - Do not include experiment-specific dependencies in the library dependencies.
-- Follow the user's instructions for managing experiment-specific dependencies.
+- Manage experiment-specific dependencies in the corresponding experiment directory.
 - `kapipe.egg-info/` is generated and must not be edited.
 
 ## Running Experiments
@@ -46,15 +48,7 @@ python -m pip install -e ~/projects/kapipe
 
 ## Coding Style
 
-- Add type hints. Example: `list[str]`
-- Add clear, detailed, and sufficient comments in English.
-- Prefer more comments.
-- Minimize abstractions.
+- Prioritize consistency in coding style across the repository. Follow the conventions of existing code that serves a similar purpose, including how processing steps are written and organized, the level of abstraction, and how comments are written.
 - Prefer straightforward, explicit code.
-
-## Python Implementation Rules
-
-- Define `main()` before all other functions in the file.
-- Define functions in top-down order. For example, if function `F` calls function `G`, define `F` before `G`.
-- Do not create functions such as `parse_args()`. Write command-line argument parsing directly in the `if __name__ == "__main__"` block.
-- As a rule, access dictionary fields directly rather than using `get()`. Example: `data[key]`. This ensures that unexpected dictionary structures fail immediately.
+- Add type hints.
+- Add clear, detailed, and sufficient comments in English.

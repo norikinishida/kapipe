@@ -34,15 +34,15 @@ def main(args):
         print(f"Loaded {len(possible_pubmed_ids)} PubMed abstracts (IDs) from {path_pubmed_abstracts}")
 
     questions = []
-    contexts = []
+    gold_passages_for_questions = []
     snippet_key_to_passage_key = {}
     for data in tqdm(dataset["questions"]):
         # Extract example ID
         question_key = f"bioasq/train_dev/{data['id']}"
 
-        # Extract gold context passages from `snippets`
+        # Extract gold passages from `snippets`
         # We ignore `documents`, `concepts` (entity concepts), and `triples`` attributes
-        contexts_for_question = []
+        gold_passages = []
         for snippet_dict in data["snippets"]:
             text = snippet_dict["text"]
             url = snippet_dict["document"]
@@ -62,7 +62,7 @@ def main(args):
                 snippet_key_to_passage_key[snippet_key] = (
                     f"bioasq/snippet#{len(snippet_key_to_passage_key):08d}"
                 )
-            context = {
+            passage = {
                 "passage_key": snippet_key_to_passage_key[snippet_key],
                 "text": text,
                 "url": url,
@@ -71,24 +71,24 @@ def main(args):
                 "offset_in_begin_section": offset_in_begin_section,
                 "offset_in_end_section": offset_in_end_section
             }
-            contexts_for_question.append(context)
-        contexts_for_question = sorted(contexts_for_question, key=lambda c: (c["url"], c["begin_section"], c["offset_in_begin_section"], c["end_section"], c["offset_in_end_section"]))
+            gold_passages.append(passage)
+        gold_passages = sorted(gold_passages, key=lambda c: (c["url"], c["begin_section"], c["offset_in_begin_section"], c["end_section"], c["offset_in_end_section"]))
 
         # If PubMed abstracts are specified as a command-line argument,
-        # we check whether all the context passages are involved in the specified PubMed abstracts.
-        # Then, if all of the context passages are included in the specified PubMed abstracts, proceed;
+        # we check whether all the passages are involved in the specified PubMed abstracts.
+        # Then, if all of the passages are included in the specified PubMed abstracts, proceed;
         # otherwise, skip the question instance.
         if path_pubmed_abstracts is not None:
-            pubmed_ids = set([extract_pmid_from_url(c["url"]) for c in contexts_for_question])
+            pubmed_ids = set([extract_pmid_from_url(c["url"]) for c in gold_passages])
             diff = pubmed_ids - possible_pubmed_ids
             if len(diff) != 0:
                 diff = list(diff)
-                print(f"Skip an example because some context passages ({diff}) are not included in the provided PubMed abstracts")
+                print(f"Skip an example because some passages ({diff}) are not included in the provided PubMed abstracts")
                 continue
 
-        contexts_for_question = {
+        passages_for_question = {
             "question_key": question_key,
-            "contexts": contexts_for_question
+            "passages": gold_passages
         }
 
         # Extract question
@@ -150,7 +150,7 @@ def main(args):
 
         # -------
 
-        contexts.append(contexts_for_question)
+        gold_passages_for_questions.append(passages_for_question)
         questions.append(question)
 
         if size > 0 and len(questions) >= size:
@@ -159,8 +159,8 @@ def main(args):
     utils.write_json(path_output_file, questions)
     print(f"Processed and saved {len(questions)} questions into {path_output_file}")
 
-    utils.write_json(path_output_file.replace(".json", ".contexts.json"), contexts)
-    print(f"Processed and saved {len(contexts)} gold contexts into {path_output_file.replace('.json', '.contexts.json')}")
+    utils.write_json(path_output_file.replace(".json", ".gold_passages.json"), gold_passages_for_questions)
+    print(f"Processed and saved {len(gold_passages_for_questions)} gold passage records into {path_output_file.replace('.json', '.gold_passages.json')}")
 
     
 def extract_pmid_from_url(url: str) -> str:

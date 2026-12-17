@@ -95,16 +95,16 @@ def main(args: argparse.Namespace) -> None:
             f"{len(questions)} {split} questions"
         )
 
-        gold_contexts = build_gold_contexts(
+        gold_passages_for_questions = build_gold_passages(
             questions=questions,
             evidence_lists=evidence_lists,
             title_to_article=title_to_article,
         )
 
         output_questions_file = os.path.join(output_dir, f"{split}.json")
-        output_gold_contexts_file = os.path.join(
+        output_gold_passages_file = os.path.join(
             output_dir,
-            f"{split}.gold_contexts.json",
+            f"{split}.gold_passages.json",
         )
 
         utils.write_json(
@@ -113,8 +113,8 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
         )
         utils.write_json(
-            output_gold_contexts_file,
-            gold_contexts,
+            output_gold_passages_file,
+            gold_passages_for_questions,
             ensure_ascii=False,
         )
 
@@ -123,8 +123,8 @@ def main(args: argparse.Namespace) -> None:
             f"{output_questions_file}"
         )
         print(
-            f"Processed and saved {len(gold_contexts)} gold-context "
-            f"instances into {output_gold_contexts_file}"
+            f"Processed and saved {len(gold_passages_for_questions)} gold passage "
+            f"records into {output_gold_passages_file}"
         )
 
 
@@ -240,7 +240,7 @@ def deduplicate_evidence(
         assert isinstance(evidence["title"], str)
         assert isinstance(evidence["url"], str)
 
-        # Remove section fragments because gold contexts contain complete pages
+        # Remove section fragments because gold passages contain complete pages
         normalized_evidence = dict(evidence)
         normalized_evidence["url"] = evidence["url"].split("#", 1)[0]
 
@@ -291,8 +291,8 @@ def convert_question_decomposition(
     # Convert every step while preserving the official recursive structure
     for step in decomposition:
         evidence = step["evidence"]
-        contexts = [] if evidence is None else [
-            build_decomposition_context(
+        passages = [] if evidence is None else [
+            build_decomposition_passage(
                 evidence=evidence,
                 title_to_article=title_to_article,
             )
@@ -304,7 +304,7 @@ def convert_question_decomposition(
             "depends_on": step["depends_on"],
             "question": step["question"],
             "answers": convert_decomposition_answers(step["answer"]),
-            "contexts": contexts,
+            "passages": passages,
         }
 
         # Preserve nested decompositions after the common QA fields
@@ -341,7 +341,7 @@ def convert_decomposition_answers(answer: Any) -> list[dict[str, Any]]:
     ]
 
 
-def build_decomposition_context(
+def build_decomposition_passage(
     evidence: dict[str, Any],
     title_to_article: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
@@ -372,7 +372,7 @@ def build_decomposition_context(
     }
 
 
-def build_context(
+def build_passage(
     evidence: dict[str, Any],
     title_to_article: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
@@ -401,38 +401,38 @@ def build_context(
     }
 
 
-def build_gold_contexts(
+def build_gold_passages(
     questions: list[dict[str, Any]],
     evidence_lists: list[list[dict[str, Any]]],
     title_to_article: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
     assert len(questions) == len(evidence_lists)
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
 
     for question, evidence_list in zip(
         questions,
         evidence_lists,
         strict=True,
     ):
-        contexts: list[dict[str, Any]] = []
+        passages: list[dict[str, Any]] = []
 
         # Preserve the official evidence order for each question
         for evidence in evidence_list:
-            contexts.append(
-                build_context(
+            passages.append(
+                build_passage(
                     evidence=evidence,
                     title_to_article=title_to_article,
                 )
             )
 
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question["question_key"],
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
-    return gold_contexts
+    return gold_passages_for_questions
 
 
 if __name__ == "__main__":

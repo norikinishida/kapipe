@@ -35,7 +35,7 @@ echo "${HUMC_SHA256}  ${CONFACT}/${HUMC_FILENAME}" \
 # Results:
 #   - STORAGE_DATA/confact/corpus/articles.jsonl
 #   - STORAGE_DATA/confact/qa/{modc,humc}.json
-#   - STORAGE_DATA/confact/qa/{modc,humc}.gold_contexts.json
+#   - STORAGE_DATA/confact/qa/{modc,humc}.gold_passages.json
 python prepare_confact_qa_and_corpus.py \
     --input_modc_file "${CONFACT}/${MODC_FILENAME}" \
     --input_humc_file "${CONFACT}/${HUMC_FILENAME}" \

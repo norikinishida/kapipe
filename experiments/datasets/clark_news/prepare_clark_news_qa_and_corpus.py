@@ -14,7 +14,7 @@ def main(args: argparse.Namespace) -> None:
     input_dir: str = args.input_dir
     output_articles_file: str = args.output_articles_file
     output_questions_file: str = args.output_questions_file
-    output_gold_contexts_file: str = args.output_gold_contexts_file
+    output_gold_passages_file: str = args.output_gold_passages_file
 
     # Validate the three files distributed with the full CLARK-News dataset
     articles_file = os.path.join(input_dir, "external_sources.json")
@@ -45,24 +45,24 @@ def main(args: argparse.Namespace) -> None:
         url_and_timestamp_to_passage_key=url_and_timestamp_to_passage_key,
     )
 
-    # Resolve annotated evidence articles into the gold-context format
+    # Resolve annotated evidence articles into the gold passage format
     passage_key_to_article = {
         article["passage_key"]: article
         for article in articles
     }
-    gold_contexts = build_gold_contexts(
+    gold_passages_for_questions = build_gold_passages(
         questions=questions,
         passage_key_to_article=passage_key_to_article,
     )
 
-    # Remove intermediate passage keys duplicated in the gold contexts
+    # Remove intermediate passage keys duplicated in the gold passages
     for question in questions:
         del question["evidence_passage_keys"]
 
     # Create all output directories before writing the converted dataset
     for output_file in [
         output_questions_file,
-        output_gold_contexts_file,
+        output_gold_passages_file,
         output_articles_file,
     ]:
         utils.mkdir(os.path.dirname(output_file))
@@ -77,8 +77,8 @@ def main(args: argparse.Namespace) -> None:
         ensure_ascii=False,
     )
     utils.write_json(
-        output_gold_contexts_file,
-        gold_contexts,
+        output_gold_passages_file,
+        gold_passages_for_questions,
         ensure_ascii=False,
     )
 
@@ -91,8 +91,8 @@ def main(args: argparse.Namespace) -> None:
         f"{output_questions_file}"
     )
     print(
-        f"Processed and saved {len(gold_contexts)} gold-context instances into "
-        f"{output_gold_contexts_file}"
+        f"Processed and saved {len(gold_passages_for_questions)} gold passage records into "
+        f"{output_gold_passages_file}"
     )
 
 
@@ -346,27 +346,27 @@ def load_questions(
     return questions
 
 
-def build_gold_contexts(
+def build_gold_passages(
     questions: list[dict[str, Any]],
     passage_key_to_article: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    gold_contexts: list[dict[str, Any]] = []
+    gold_passages_for_questions: list[dict[str, Any]] = []
 
-    # Resolve each evidence reference and preserve empty contexts
+    # Resolve each evidence reference and preserve empty passage lists
     for question in questions:
-        contexts = [
+        passages = [
             passage_key_to_article[evidence_passage_key]
             for evidence_passage_key in question["evidence_passage_keys"]
             if evidence_passage_key is not None
         ]
-        gold_contexts.append(
+        gold_passages_for_questions.append(
             {
                 "question_key": question["question_key"],
-                "contexts": contexts,
+                "passages": passages,
             }
         )
 
-    return gold_contexts
+    return gold_passages_for_questions
 
 
 def normalize_date(value: str) -> str | None:
@@ -423,7 +423,7 @@ if __name__ == "__main__":
         required=True,
     )
     parser.add_argument(
-        "--output_gold_contexts_file",
+        "--output_gold_passages_file",
         type=str,
         required=True,
     )

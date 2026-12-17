@@ -10,8 +10,7 @@ import networkx as nx
 from tqdm import tqdm
 
 from .. import utils
-from ..context_formatting.base import BaseContextFormatter
-from ..datatypes import ContextsForOneExample, Passage, Question
+from ..datatypes import Passage, Question
 from ..graph_retrieval.base import BaseGraphRetriever
 from ..passage_graph_construction.base import BasePassageGraphConstructor
 from ..passage_retrieval.base import BasePassageRetriever
@@ -36,7 +35,6 @@ class ProStructRAGPipeline:
         passage_graph_construction: BasePassageGraphConstructor,
         passage_retrieval: BasePassageRetriever,
         graph_retrieval: BaseGraphRetriever,
-        context_formatting: BaseContextFormatter,
         qa: BaseQA,
     ) -> None:
 
@@ -55,7 +53,6 @@ class ProStructRAGPipeline:
         )
         self.passage_retrieval: BasePassageRetriever = passage_retrieval
         self.graph_retrieval: BaseGraphRetriever = graph_retrieval
-        self.context_formatting: BaseContextFormatter = context_formatting
         self.qa: BaseQA = qa
 
     ####################
@@ -601,6 +598,7 @@ class ProStructRAGPipeline:
         hop_size: int,
         # Pipeline-specific arguments
         remove_same_timestamp_updates: bool = True,
+        use_timestamp_for_verbalization: bool = True,
         append_question_timestamp: bool = True,
         # Batch API
         batch_mode: str | None = None,
@@ -610,9 +608,10 @@ class ProStructRAGPipeline:
 
         # Process each question individually
         question_with_time_list: list[Question] = []
-        anchor_contexts_list: list[ContextsForOneExample] = []
-        graph_contexts_list: list[ContextsForOneExample] = []
-        formatted_contexts_list: list[ContextsForOneExample] = []
+        anchor_propositions_list: list[list[Passage]] = []
+        nodes_list: list[list[dict[str, Any]]] = []
+        edges_list: list[list[dict[str, Any]]] = []
+        filtered_edges_list: list[list[dict[str, Any]]] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             #################################
@@ -624,14 +623,7 @@ class ProStructRAGPipeline:
                 queries=[question["question"]],
                 top_k=top_k,
             )[0]
-
-            # Create a ContextsForOneExample object for the question
-            anchor_contexts: ContextsForOneExample = {
-                "question_key": question["question_key"],
-                "contexts": anchor_propositions,
-            }
-
-            anchor_contexts_list.append(anchor_contexts)
+            anchor_propositions_list.append(anchor_propositions)
 
             #################################
             # [Step 6] Graph Retrieval
@@ -640,7 +632,7 @@ class ProStructRAGPipeline:
             # Extract the anchor node IDs for the current question
             anchor_node_ids: list[str] = [
                 prop["passage_key"]
-                for prop in anchor_contexts["contexts"]
+                for prop in anchor_propositions
             ]
 
             # Retrieve neighboring nodes and edges based on the anchor propositions
@@ -648,23 +640,14 @@ class ProStructRAGPipeline:
                 anchor_node_ids=anchor_node_ids,
                 hop_size=hop_size,
             )
-
-            # Represent the retrieved subgraph as contexts for the question
-            graph_contexts: ContextsForOneExample = {
-                "question_key": question["question_key"],
-                "contexts": None,
-                "nodes": nodes,
-                "edges": edges,
-            }
-
-            graph_contexts_list.append(graph_contexts)
+            nodes_list.append(nodes)
+            edges_list.append(edges)
 
             #################################
             # Pipeline-specific processing
             #################################
 
             # Remove same-timestamp update edges when requested
-            # TODO: Consider whether this filtering should be done at this stage
             filtered_edges: list[dict[str, Any]] = []
             for edge in edges:
                 if remove_same_timestamp_updates:
@@ -675,79 +658,85 @@ class ProStructRAGPipeline:
                         if head_timestamp == tail_timestamp:
                             continue
                 filtered_edges.append(edge)
-
-            #################################
-            # [Step 7] Context Formatting
-            #################################
-
-            # Convert the graph into LLM-readable context
-            text: str = self.context_formatting.convert(
-                nodes=nodes,
-                edges=filtered_edges,
-            )
-
-            # Store the formatted context in the ContextsForOneExample format
-            formatted_contexts: ContextsForOneExample = copy.deepcopy(graph_contexts)
-            formatted_contexts["contexts"] = [
-                {
-                    "passage_key": f"{question['question_key']}/context#0000",
-                    "text": text,
-                }
-            ]
-
-            formatted_contexts_list.append(formatted_contexts)
-
-            #################################
-            # Pipeline-specific processing
-            #################################
-
-            # Add the query date using the ProStruct-RAG representation
-            # TODO: Consider whether this timestamp appending should be done at this stage
-            question_with_time: Question = copy.deepcopy(question)
-            if append_question_timestamp:
-                question_text: str = question_with_time["question"].strip()
-                timestamp: str = question_with_time["timestamp"].strip()
-                question_with_time["question"] = (
-                    f"{question_text} (Date: {timestamp})"
-                )
-
-            question_with_time_list.append(question_with_time)
+            filtered_edges_list.append(filtered_edges)
 
         #################################
-        # [Step 8] Answer Generation
+        # [Step 7] Answer Generation
         #################################
 
         if batch_mode is None:
             results: list[Question] = []
             for (
-                question_with_time,
-                anchor_contexts,
-                graph_contexts,
-                formatted_contexts
+                question,
+                anchor_propositions,
+                nodes,
+                edges,
+                filtered_edges,
             ) in zip(
-                question_with_time_list,
-                anchor_contexts_list,
-                graph_contexts_list,
-                formatted_contexts_list
+                questions,
+                anchor_propositions_list,
+                nodes_list,
+                edges_list,
+                filtered_edges_list,
             ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question_with_time,
-                    contexts_for_question=formatted_contexts,
+                    context_texts=[context_text],
                 )
 
                 # Preserve intermediate results
-                result["anchor_contexts"] = anchor_contexts
-                result["graph_contexts"] = graph_contexts
-                result["formatted_contexts"] = formatted_contexts
+                result["anchor_propositions"] = anchor_propositions
+                result["nodes"] = nodes
+                result["edges"] = edges
+                result["filtered_edges"] = filtered_edges
 
                 results.append(result)
 
         elif batch_mode == "submit":
+            context_texts_list: list[list[str]] = []
+            question_with_time_list: list[Question] = []
+            for question, nodes, filtered_edges in zip(
+                questions, nodes_list, filtered_edges_list
+            ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+                context_texts_list.append([context_text])
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+                question_with_time_list.append(question_with_time)
+
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=question_with_time_list,
-                contexts=formatted_contexts_list,
+                context_texts_list=context_texts_list,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -757,31 +746,57 @@ class ProStructRAGPipeline:
             logger.info(f"Submitted batches {batch_ids}")
 
         elif batch_mode == "fetch":
+            context_texts_list: list[list[str]] = []
+            question_with_time_list: list[Question] = []
+            for question, nodes, filtered_edges in zip(
+                questions, nodes_list, filtered_edges_list
+            ):
+                # Format the subgraph into a context text
+                context_text: str = self._verbalize_graph(
+                    nodes=nodes,
+                    edges=filtered_edges,
+                    use_timestamp_for_verbalization=use_timestamp_for_verbalization,
+                )
+                context_texts_list.append([context_text])
+
+                # Add the question timestamp to the question text if required
+                question_with_time: Question = copy.deepcopy(question)
+                if append_question_timestamp:
+                    question_text: str = question["question"].strip()
+                    timestamp: str = question["timestamp"].strip()
+                    question_with_time["question"] = (
+                        f"{question_text} (Date: {timestamp})"
+                    )
+                question_with_time_list.append(question_with_time)
+
             # Fetch and process the responses
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=question_with_time_list,
-                contexts=formatted_contexts_list,
+                context_texts_list=context_texts_list,
                 batch_ids=batch_ids
             )
 
             # Preserve intermediate results
             for (
                 result,
-                anchor_contexts,
-                graph_contexts,
-                formatted_contexts
+                anchor_propositions,
+                nodes,
+                edges,
+                filtered_edges,
             ) in zip(
                 results,
-                anchor_contexts_list,
-                graph_contexts_list,
-                formatted_contexts_list
+                anchor_propositions_list,
+                nodes_list,
+                edges_list,
+                filtered_edges_list,
             ):
-                result["anchor_contexts"] = anchor_contexts
-                result["graph_contexts"] = graph_contexts
-                result["formatted_contexts"] = formatted_contexts
+                result["anchor_propositions"] = anchor_propositions
+                result["nodes"] = nodes
+                result["edges"] = edges
+                result["filtered_edges"] = filtered_edges
         else:
             raise ValueError(
                 f"Invalid batch_mode: {batch_mode}. "
@@ -792,6 +807,214 @@ class ProStructRAGPipeline:
             return None
 
         return results
+
+
+    def _verbalize_graph(
+        self,
+        nodes: list[dict[str, Any]],
+        edges: list[dict[str, Any]],
+        use_timestamp_for_verbalization: bool,
+    ) -> str:
+        """Verbalize graph nodes and index-linked edges."""
+
+        # Define relation labels with specialized verbalizations
+        # c.f., ProStruct-RAG specialized relation labels
+        specialized_relation_labels = [
+            "updates",
+            "contradicts",
+            "supports",
+        ]
+
+        # Preserve the specialized relation order and append unknown relations
+        relation_label_keys = list(specialized_relation_labels)
+        relation_label_key_to_relation_label = {
+            relation_label: relation_label
+            for relation_label in specialized_relation_labels
+        }
+
+        # Build outgoing and incoming relation maps for every node
+        node_to_rel_to_dir_to_nodes: dict[
+            int,
+            dict[str, dict[str, list[int]]],
+        ] = {}
+        for node_i in range(len(nodes)):
+            node_to_rel_to_dir_to_nodes[node_i] = {}
+
+        for edge in edges:
+            # Read the relation label without restricting its vocabulary
+            relation_label = edge["relation"].strip()
+            normalized_relation_label = relation_label.lower()
+
+            # Normalize only the labels with specialized verbalizations
+            if normalized_relation_label in specialized_relation_labels:
+                relation_label_key = normalized_relation_label
+            else:
+                relation_label_key = relation_label
+
+            # Preserve unknown relations in their first-seen order
+            if relation_label_key not in relation_label_key_to_relation_label:
+                relation_label_keys.append(relation_label_key)
+                relation_label_key_to_relation_label[relation_label_key] = relation_label
+
+            # Read the index-linked edge endpoints
+            head_i = edge["head"]
+            tail_i = edge["tail"]
+
+            # Initialize the relation records only where they are needed
+            for node_i in [head_i, tail_i]:
+                if (
+                    relation_label_key
+                    not in node_to_rel_to_dir_to_nodes[node_i]
+                ):
+                    node_to_rel_to_dir_to_nodes[node_i][
+                        relation_label_key
+                    ] = {
+                        "outgoing": [],
+                        "incoming": [],
+                    }
+
+            # Record the directed relation from the head to the tail
+            node_to_rel_to_dir_to_nodes[head_i][relation_label_key]["outgoing"].append(
+                tail_i
+            )
+            node_to_rel_to_dir_to_nodes[tail_i][relation_label_key]["incoming"].append(
+                head_i
+            )
+
+        # Verbalize the graph
+        lines: list[str] = []
+
+        lines.append("Structured Statements:")
+        lines.append("")
+
+        for node_i, node in enumerate(nodes):
+            # Verbalize the proposition
+            node_text = node["text"].strip()
+            lines.append(f"[P{node_i+1}]")
+            if use_timestamp_for_verbalization:
+                node_timestamp = node["timestamp"].strip()
+                lines.append(f"Date: {node_timestamp}")
+            lines.append(f"Statement: {node_text}")
+
+            # Verbalize the relations connected to the proposition
+            relation_lines: list[str] = []
+
+            for relation_label_key in relation_label_keys:
+                relation_label_information = (
+                    node_to_rel_to_dir_to_nodes[node_i].get(
+                        relation_label_key
+                    )
+                )
+                if relation_label_information is None:
+                    continue
+
+                outgoing_node_indices = relation_label_information["outgoing"]
+                incoming_node_indices = relation_label_information["incoming"]
+
+                # Handle specialized relation labels differently
+                if relation_label_key in specialized_relation_labels:
+                    if relation_label_key == "updates":
+                        passive_verb = "updated"
+                    elif relation_label_key == "contradicts":
+                        passive_verb = "contradicted"
+                    else:
+                        assert relation_label_key == "supports"
+                        passive_verb = "supported"
+
+                    if outgoing_node_indices:
+                        if use_timestamp_for_verbalization:
+                            targets = ", ".join(
+                                f"P{target_i+1} "
+                                f"({nodes[target_i]['timestamp']})"
+                                for target_i in outgoing_node_indices
+                            )
+                            relation_lines.append(
+                                f"- This statement {relation_label_key} the following "
+                                f"earlier propositions: {targets}."
+                            )
+                        else:
+                            targets = ", ".join(
+                                f"P{target_i+1}"
+                                for target_i in outgoing_node_indices
+                            )
+                            relation_lines.append(
+                                f"- This statement {relation_label_key} the following "
+                                f"propositions: {targets}."
+                            )
+
+                    if incoming_node_indices:
+                        if use_timestamp_for_verbalization:
+                            sources = ", ".join(
+                                f"P{source_i+1} "
+                                f"({nodes[source_i]['timestamp']})"
+                                for source_i in incoming_node_indices
+                            )
+                            relation_lines.append(
+                                f"- This statement is {passive_verb} by the "
+                                f"following later propositions: {sources}."
+                            )
+                        else:
+                            sources = ", ".join(
+                                f"P{source_i+1}"
+                                for source_i in incoming_node_indices
+                            )
+                            relation_lines.append(
+                                f"- This statement is {passive_verb} by the "
+                                f"following propositions: {sources}."
+                            )
+
+                    continue
+
+                # Verbalize an unknown relation without inferring its semantics
+                relation_label = relation_label_key_to_relation_label[relation_label_key]
+
+                if outgoing_node_indices:
+                    if use_timestamp_for_verbalization:
+                        targets = ", ".join(
+                            f"P{target_i+1} "
+                            f"({nodes[target_i]['timestamp']})"
+                            for target_i in outgoing_node_indices
+                        )
+                    else:
+                        targets = ", ".join(
+                            f"P{target_i+1}"
+                            for target_i in outgoing_node_indices
+                        )
+
+                    relation_lines.append(
+                        f'- This statement has the "{relation_label}" relation '
+                        f"to the following earlier propositions: {targets}."
+                    )
+
+                if incoming_node_indices:
+                    if use_timestamp_for_verbalization:
+                        sources = ", ".join(
+                            f"P{source_i+1} "
+                            f"({nodes[source_i]['timestamp']})"
+                            for source_i in incoming_node_indices
+                        )
+                    else:
+                        sources = ", ".join(
+                            f"P{source_i+1}"
+                            for source_i in incoming_node_indices
+                        )
+
+                    relation_lines.append(
+                        f'- The following later propositions have the '
+                        f'"{relation_label}" relation to this statement: '
+                        f"{sources}."
+                    )
+
+            if relation_lines:
+                lines.append("Relations:")
+                lines.extend(relation_lines)
+
+            lines.append("")
+
+        # Convert the graph into text
+        text = "\n".join(lines).strip()
+
+        return text
 
 
 def _show_graph_statistics(graph: nx.DiGraph) -> None:
@@ -831,3 +1054,4 @@ def _show_graph_statistics(graph: nx.DiGraph) -> None:
     # Show every graph statistic
     for key, value in statistics.items():
         logger.info(f"{key}: {value}")
+

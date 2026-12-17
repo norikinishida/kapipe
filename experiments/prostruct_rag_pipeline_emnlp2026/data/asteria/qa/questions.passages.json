@@ -1,7 +1,7 @@
 [
     {
         "question_key": "asteria/event#1/question#0",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -126,7 +126,7 @@
     },
     {
         "question_key": "asteria/event#1/question#1",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -251,7 +251,7 @@
     },
     {
         "question_key": "asteria/event#1/question#2",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -376,7 +376,7 @@
     },
     {
         "question_key": "asteria/event#1/question#3",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -501,7 +501,7 @@
     },
     {
         "question_key": "asteria/event#1/question#4",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -626,7 +626,7 @@
     },
     {
         "question_key": "asteria/event#1/question#5",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -751,7 +751,7 @@
     },
     {
         "question_key": "asteria/event#1/question#6",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -876,7 +876,7 @@
     },
     {
         "question_key": "asteria/event#1/question#7",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -1001,7 +1001,7 @@
     },
     {
         "question_key": "asteria/event#1/question#8",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#1/proposition#0",
                 "text": "The Blue Celestite, which provides all power to the city of Asteria, began to change color from its original vivid blue to a pale light blue.",
@@ -1126,7 +1126,7 @@
     },
     {
         "question_key": "asteria/event#2/question#9",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1251,7 +1251,7 @@
     },
     {
         "question_key": "asteria/event#2/question#10",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1376,7 +1376,7 @@
     },
     {
         "question_key": "asteria/event#2/question#11",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1501,7 +1501,7 @@
     },
     {
         "question_key": "asteria/event#2/question#12",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1626,7 +1626,7 @@
     },
     {
         "question_key": "asteria/event#2/question#13",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1751,7 +1751,7 @@
     },
     {
         "question_key": "asteria/event#2/question#14",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -1876,7 +1876,7 @@
     },
     {
         "question_key": "asteria/event#2/question#15",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -2001,7 +2001,7 @@
     },
     {
         "question_key": "asteria/event#2/question#16",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -2126,7 +2126,7 @@
     },
     {
         "question_key": "asteria/event#2/question#17",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#2/proposition#0",
                 "text": "The Altitude Management Bureau announced that the city's altitude was sinking at a rate of one centimeter per day.",
@@ -2251,7 +2251,7 @@
     },
     {
         "question_key": "asteria/event#3/question#18",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -2376,7 +2376,7 @@
     },
     {
         "question_key": "asteria/event#3/question#19",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -2501,7 +2501,7 @@
     },
     {
         "question_key": "asteria/event#3/question#20",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -2626,7 +2626,7 @@
     },
     {
         "question_key": "asteria/event#3/question#21",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -2751,7 +2751,7 @@
     },
     {
         "question_key": "asteria/event#3/question#22",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -2876,7 +2876,7 @@
     },
     {
         "question_key": "asteria/event#3/question#23",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -3001,7 +3001,7 @@
     },
     {
         "question_key": "asteria/event#3/question#24",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -3126,7 +3126,7 @@
     },
     {
         "question_key": "asteria/event#3/question#25",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -3251,7 +3251,7 @@
     },
     {
         "question_key": "asteria/event#3/question#26",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#3/proposition#0",
                 "text": "The new currency, Aster, was introduced to replace the old currency, Eryu, with the rate set at 1 Aster to 10 grams of gold.",
@@ -3376,7 +3376,7 @@
     },
     {
         "question_key": "asteria/event#4/question#27",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -3501,7 +3501,7 @@
     },
     {
         "question_key": "asteria/event#4/question#28",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -3626,7 +3626,7 @@
     },
     {
         "question_key": "asteria/event#4/question#29",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -3751,7 +3751,7 @@
     },
     {
         "question_key": "asteria/event#4/question#30",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -3876,7 +3876,7 @@
     },
     {
         "question_key": "asteria/event#4/question#31",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -4001,7 +4001,7 @@
     },
     {
         "question_key": "asteria/event#4/question#32",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -4126,7 +4126,7 @@
     },
     {
         "question_key": "asteria/event#4/question#33",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -4251,7 +4251,7 @@
     },
     {
         "question_key": "asteria/event#4/question#34",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -4376,7 +4376,7 @@
     },
     {
         "question_key": "asteria/event#4/question#35",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#4/proposition#0",
                 "text": "An outbreak of \"Ash-Lung Disease,\" characterized by persistent coughing, occurred in the Lower District; officials identified factory soot as the pathogen.",
@@ -4501,7 +4501,7 @@
     },
     {
         "question_key": "asteria/event#5/question#36",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -4626,7 +4626,7 @@
     },
     {
         "question_key": "asteria/event#5/question#37",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -4751,7 +4751,7 @@
     },
     {
         "question_key": "asteria/event#5/question#38",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -4876,7 +4876,7 @@
     },
     {
         "question_key": "asteria/event#5/question#39",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5001,7 +5001,7 @@
     },
     {
         "question_key": "asteria/event#5/question#40",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5126,7 +5126,7 @@
     },
     {
         "question_key": "asteria/event#5/question#41",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5251,7 +5251,7 @@
     },
     {
         "question_key": "asteria/event#5/question#42",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5376,7 +5376,7 @@
     },
     {
         "question_key": "asteria/event#5/question#43",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5501,7 +5501,7 @@
     },
     {
         "question_key": "asteria/event#5/question#44",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#5/proposition#0",
                 "text": "A group of Aegis automatons refused to work; the search for the word \"freedom\" triggered the rebellion.",
@@ -5626,7 +5626,7 @@
     },
     {
         "question_key": "asteria/event#6/question#45",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -5751,7 +5751,7 @@
     },
     {
         "question_key": "asteria/event#6/question#46",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -5876,7 +5876,7 @@
     },
     {
         "question_key": "asteria/event#6/question#47",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6001,7 +6001,7 @@
     },
     {
         "question_key": "asteria/event#6/question#48",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6126,7 +6126,7 @@
     },
     {
         "question_key": "asteria/event#6/question#49",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6251,7 +6251,7 @@
     },
     {
         "question_key": "asteria/event#6/question#50",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6376,7 +6376,7 @@
     },
     {
         "question_key": "asteria/event#6/question#51",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6501,7 +6501,7 @@
     },
     {
         "question_key": "asteria/event#6/question#52",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6626,7 +6626,7 @@
     },
     {
         "question_key": "asteria/event#6/question#53",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#6/proposition#0",
                 "text": "A research team clashed with armed indigenous people in the third basement level at a location called the \"Jade Valley.\"",
@@ -6751,7 +6751,7 @@
     },
     {
         "question_key": "asteria/event#7/question#54",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -6876,7 +6876,7 @@
     },
     {
         "question_key": "asteria/event#7/question#55",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7001,7 +7001,7 @@
     },
     {
         "question_key": "asteria/event#7/question#56",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7126,7 +7126,7 @@
     },
     {
         "question_key": "asteria/event#7/question#57",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7251,7 +7251,7 @@
     },
     {
         "question_key": "asteria/event#7/question#58",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7376,7 +7376,7 @@
     },
     {
         "question_key": "asteria/event#7/question#59",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7501,7 +7501,7 @@
     },
     {
         "question_key": "asteria/event#7/question#60",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7626,7 +7626,7 @@
     },
     {
         "question_key": "asteria/event#7/question#61",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7751,7 +7751,7 @@
     },
     {
         "question_key": "asteria/event#7/question#62",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#7/proposition#0",
                 "text": "A Sky Whale first appeared in the Sea of Clouds, with its length estimated at 100 meters.",
@@ -7876,7 +7876,7 @@
     },
     {
         "question_key": "asteria/event#8/question#63",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8001,7 +8001,7 @@
     },
     {
         "question_key": "asteria/event#8/question#64",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8126,7 +8126,7 @@
     },
     {
         "question_key": "asteria/event#8/question#65",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8251,7 +8251,7 @@
     },
     {
         "question_key": "asteria/event#8/question#66",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8376,7 +8376,7 @@
     },
     {
         "question_key": "asteria/event#8/question#67",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8501,7 +8501,7 @@
     },
     {
         "question_key": "asteria/event#8/question#68",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8626,7 +8626,7 @@
     },
     {
         "question_key": "asteria/event#8/question#69",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8751,7 +8751,7 @@
     },
     {
         "question_key": "asteria/event#8/question#70",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -8876,7 +8876,7 @@
     },
     {
         "question_key": "asteria/event#8/question#71",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#8/proposition#0",
                 "text": "A secret star chart titled \"The Golden Zodiac\" disappeared from the Royal Observatory.",
@@ -9001,7 +9001,7 @@
     },
     {
         "question_key": "asteria/event#9/question#72",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9126,7 +9126,7 @@
     },
     {
         "question_key": "asteria/event#9/question#73",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9251,7 +9251,7 @@
     },
     {
         "question_key": "asteria/event#9/question#74",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9376,7 +9376,7 @@
     },
     {
         "question_key": "asteria/event#9/question#75",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9501,7 +9501,7 @@
     },
     {
         "question_key": "asteria/event#9/question#76",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9626,7 +9626,7 @@
     },
     {
         "question_key": "asteria/event#9/question#77",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9751,7 +9751,7 @@
     },
     {
         "question_key": "asteria/event#9/question#78",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -9876,7 +9876,7 @@
     },
     {
         "question_key": "asteria/event#9/question#79",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -10001,7 +10001,7 @@
     },
     {
         "question_key": "asteria/event#9/question#80",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#9/proposition#0",
                 "text": "Demand for Flame Grass increased, with the Vulcania Empire identified as the largest export destination.",
@@ -10126,7 +10126,7 @@
     },
     {
         "question_key": "asteria/event#10/question#81",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10251,7 +10251,7 @@
     },
     {
         "question_key": "asteria/event#10/question#82",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10376,7 +10376,7 @@
     },
     {
         "question_key": "asteria/event#10/question#83",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10501,7 +10501,7 @@
     },
     {
         "question_key": "asteria/event#10/question#84",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10626,7 +10626,7 @@
     },
     {
         "question_key": "asteria/event#10/question#85",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10751,7 +10751,7 @@
     },
     {
         "question_key": "asteria/event#10/question#86",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -10876,7 +10876,7 @@
     },
     {
         "question_key": "asteria/event#10/question#87",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -11001,7 +11001,7 @@
     },
     {
         "question_key": "asteria/event#10/question#88",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -11126,7 +11126,7 @@
     },
     {
         "question_key": "asteria/event#10/question#89",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#10/proposition#0",
                 "text": "An underground light source called the \"Ancient Sun\" was discovered; its crystal was glowing pure white.",
@@ -11251,7 +11251,7 @@
     },
     {
         "question_key": "asteria/event#11/question#90",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -11376,7 +11376,7 @@
     },
     {
         "question_key": "asteria/event#11/question#91",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -11501,7 +11501,7 @@
     },
     {
         "question_key": "asteria/event#11/question#92",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -11626,7 +11626,7 @@
     },
     {
         "question_key": "asteria/event#11/question#93",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -11751,7 +11751,7 @@
     },
     {
         "question_key": "asteria/event#11/question#94",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -11876,7 +11876,7 @@
     },
     {
         "question_key": "asteria/event#11/question#95",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -12001,7 +12001,7 @@
     },
     {
         "question_key": "asteria/event#11/question#96",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -12126,7 +12126,7 @@
     },
     {
         "question_key": "asteria/event#11/question#97",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -12251,7 +12251,7 @@
     },
     {
         "question_key": "asteria/event#11/question#98",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#11/proposition#0",
                 "text": "The Royal Observatory discovered an approaching celestial body with an estimated diameter of 50 kilometers.",
@@ -12376,7 +12376,7 @@
     },
     {
         "question_key": "asteria/event#12/question#99",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -12501,7 +12501,7 @@
     },
     {
         "question_key": "asteria/event#12/question#100",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -12626,7 +12626,7 @@
     },
     {
         "question_key": "asteria/event#12/question#101",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -12751,7 +12751,7 @@
     },
     {
         "question_key": "asteria/event#12/question#102",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -12876,7 +12876,7 @@
     },
     {
         "question_key": "asteria/event#12/question#103",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -13001,7 +13001,7 @@
     },
     {
         "question_key": "asteria/event#12/question#104",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -13126,7 +13126,7 @@
     },
     {
         "question_key": "asteria/event#12/question#105",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -13251,7 +13251,7 @@
     },
     {
         "question_key": "asteria/event#12/question#106",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -13376,7 +13376,7 @@
     },
     {
         "question_key": "asteria/event#12/question#107",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#12/proposition#0",
                 "text": "The Altitude Management Bureau announced the current altitude of Asteria to be 3,000 meters above sea level.",
@@ -13501,7 +13501,7 @@
     },
     {
         "question_key": "asteria/event#13/question#108",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -13626,7 +13626,7 @@
     },
     {
         "question_key": "asteria/event#13/question#109",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -13751,7 +13751,7 @@
     },
     {
         "question_key": "asteria/event#13/question#110",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -13876,7 +13876,7 @@
     },
     {
         "question_key": "asteria/event#13/question#111",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14001,7 +14001,7 @@
     },
     {
         "question_key": "asteria/event#13/question#112",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14126,7 +14126,7 @@
     },
     {
         "question_key": "asteria/event#13/question#113",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14251,7 +14251,7 @@
     },
     {
         "question_key": "asteria/event#13/question#114",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14376,7 +14376,7 @@
     },
     {
         "question_key": "asteria/event#13/question#115",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14501,7 +14501,7 @@
     },
     {
         "question_key": "asteria/event#13/question#116",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#13/proposition#0",
                 "text": "Seeds of Flame Grass gained attention as a replacement fuel for Blue Celestite, with a combustion efficiency of 40%.",
@@ -14626,7 +14626,7 @@
     },
     {
         "question_key": "asteria/event#14/question#117",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -14751,7 +14751,7 @@
     },
     {
         "question_key": "asteria/event#14/question#118",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -14876,7 +14876,7 @@
     },
     {
         "question_key": "asteria/event#14/question#119",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15001,7 +15001,7 @@
     },
     {
         "question_key": "asteria/event#14/question#120",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15126,7 +15126,7 @@
     },
     {
         "question_key": "asteria/event#14/question#121",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15251,7 +15251,7 @@
     },
     {
         "question_key": "asteria/event#14/question#122",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15376,7 +15376,7 @@
     },
     {
         "question_key": "asteria/event#14/question#123",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15501,7 +15501,7 @@
     },
     {
         "question_key": "asteria/event#14/question#124",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15626,7 +15626,7 @@
     },
     {
         "question_key": "asteria/event#14/question#125",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#14/proposition#0",
                 "text": "A giant tower named \"Babel\" emerged from the desert; its signal pattern was a regular triple-time sound.",
@@ -15751,7 +15751,7 @@
     },
     {
         "question_key": "asteria/event#15/question#126",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -15876,7 +15876,7 @@
     },
     {
         "question_key": "asteria/event#15/question#127",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16001,7 +16001,7 @@
     },
     {
         "question_key": "asteria/event#15/question#128",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16126,7 +16126,7 @@
     },
     {
         "question_key": "asteria/event#15/question#129",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16251,7 +16251,7 @@
     },
     {
         "question_key": "asteria/event#15/question#130",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16376,7 +16376,7 @@
     },
     {
         "question_key": "asteria/event#15/question#131",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16501,7 +16501,7 @@
     },
     {
         "question_key": "asteria/event#15/question#132",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16626,7 +16626,7 @@
     },
     {
         "question_key": "asteria/event#15/question#133",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16751,7 +16751,7 @@
     },
     {
         "question_key": "asteria/event#15/question#134",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#15/proposition#0",
                 "text": "Popular singer Luna confessed to meeting a person who looked exactly like her at Mirror Lake.",
@@ -16876,7 +16876,7 @@
     },
     {
         "question_key": "asteria/event#16/question#135",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -16995,7 +16995,7 @@
     },
     {
         "question_key": "asteria/event#16/question#136",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17114,7 +17114,7 @@
     },
     {
         "question_key": "asteria/event#16/question#137",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17233,7 +17233,7 @@
     },
     {
         "question_key": "asteria/event#16/question#138",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17352,7 +17352,7 @@
     },
     {
         "question_key": "asteria/event#16/question#139",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17471,7 +17471,7 @@
     },
     {
         "question_key": "asteria/event#16/question#140",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17590,7 +17590,7 @@
     },
     {
         "question_key": "asteria/event#16/question#141",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17709,7 +17709,7 @@
     },
     {
         "question_key": "asteria/event#16/question#142",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17828,7 +17828,7 @@
     },
     {
         "question_key": "asteria/event#16/question#143",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#16/proposition#0",
                 "text": "Plants in the West Forest began communicating; their first request was for a large quantity of water.",
@@ -17947,7 +17947,7 @@
     },
     {
         "question_key": "asteria/event#17/question#144",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18072,7 +18072,7 @@
     },
     {
         "question_key": "asteria/event#17/question#145",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18197,7 +18197,7 @@
     },
     {
         "question_key": "asteria/event#17/question#146",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18322,7 +18322,7 @@
     },
     {
         "question_key": "asteria/event#17/question#147",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18447,7 +18447,7 @@
     },
     {
         "question_key": "asteria/event#17/question#148",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18572,7 +18572,7 @@
     },
     {
         "question_key": "asteria/event#17/question#149",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18697,7 +18697,7 @@
     },
     {
         "question_key": "asteria/event#17/question#150",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18822,7 +18822,7 @@
     },
     {
         "question_key": "asteria/event#17/question#151",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -18947,7 +18947,7 @@
     },
     {
         "question_key": "asteria/event#17/question#152",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#17/proposition#0",
                 "text": "The chairman of the shadow government controlling the city was identified as the wealthy Xenos.",
@@ -19072,7 +19072,7 @@
     },
     {
         "question_key": "asteria/event#18/question#153",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19197,7 +19197,7 @@
     },
     {
         "question_key": "asteria/event#18/question#154",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19322,7 +19322,7 @@
     },
     {
         "question_key": "asteria/event#18/question#155",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19447,7 +19447,7 @@
     },
     {
         "question_key": "asteria/event#18/question#156",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19572,7 +19572,7 @@
     },
     {
         "question_key": "asteria/event#18/question#157",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19697,7 +19697,7 @@
     },
     {
         "question_key": "asteria/event#18/question#158",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19822,7 +19822,7 @@
     },
     {
         "question_key": "asteria/event#18/question#159",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -19947,7 +19947,7 @@
     },
     {
         "question_key": "asteria/event#18/question#160",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -20072,7 +20072,7 @@
     },
     {
         "question_key": "asteria/event#18/question#161",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#18/proposition#0",
                 "text": "The perpetual motion machine \"Eternity\" was completed; its power source was announced as cosmic rays.",
@@ -20197,7 +20197,7 @@
     },
     {
         "question_key": "asteria/event#19/question#162",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20316,7 +20316,7 @@
     },
     {
         "question_key": "asteria/event#19/question#163",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20435,7 +20435,7 @@
     },
     {
         "question_key": "asteria/event#19/question#164",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20554,7 +20554,7 @@
     },
     {
         "question_key": "asteria/event#19/question#165",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20673,7 +20673,7 @@
     },
     {
         "question_key": "asteria/event#19/question#166",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20792,7 +20792,7 @@
     },
     {
         "question_key": "asteria/event#19/question#167",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -20911,7 +20911,7 @@
     },
     {
         "question_key": "asteria/event#19/question#168",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -21030,7 +21030,7 @@
     },
     {
         "question_key": "asteria/event#19/question#169",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -21149,7 +21149,7 @@
     },
     {
         "question_key": "asteria/event#19/question#170",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#19/proposition#0",
                 "text": "12 immigrant ships from the destroyed western islands arrived at Asteria.",
@@ -21268,7 +21268,7 @@
     },
     {
         "question_key": "asteria/event#20/question#171",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21381,7 +21381,7 @@
     },
     {
         "question_key": "asteria/event#20/question#172",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21494,7 +21494,7 @@
     },
     {
         "question_key": "asteria/event#20/question#173",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21607,7 +21607,7 @@
     },
     {
         "question_key": "asteria/event#20/question#174",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21720,7 +21720,7 @@
     },
     {
         "question_key": "asteria/event#20/question#175",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21833,7 +21833,7 @@
     },
     {
         "question_key": "asteria/event#20/question#176",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -21946,7 +21946,7 @@
     },
     {
         "question_key": "asteria/event#20/question#177",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -22059,7 +22059,7 @@
     },
     {
         "question_key": "asteria/event#20/question#178",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",
@@ -22172,7 +22172,7 @@
     },
     {
         "question_key": "asteria/event#20/question#179",
-        "contexts": [
+        "passages": [
             {
                 "passage_key": "asteria/event#20/proposition#0",
                 "text": "A second sun appeared in the sky, and the maximum temperature reached 45°C.",

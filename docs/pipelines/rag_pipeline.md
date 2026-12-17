@@ -134,7 +134,7 @@ The contents of the retrieval index depend on the selected Passage Retrieval com
 
 ## Inference Output
 
-Each output preserves the fields returned by the Question Answering component and adds `contexts`, containing the passages returned by Passage Retrieval.
+Each output preserves the fields returned by the Question Answering component and adds `passages`, containing the passages returned by Passage Retrieval.
 
 The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
 

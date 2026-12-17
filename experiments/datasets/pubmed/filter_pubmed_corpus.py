@@ -7,20 +7,20 @@ from kapipe import utils
 
 def main(args):
     path_input_passages = args.input_passages
-    path_input_gold_contexts = args.input_gold_contexts
+    path_input_gold_passages = args.input_gold_passages
     path_output_passages = args.output_passages
 
     utils.mkdir(os.path.dirname(path_output_passages))
 
-    print(f"Loading gold contexts from {path_input_gold_contexts} ...")
-    gold_contexts = utils.read_json(path_input_gold_contexts)
-    print(f"Loaded {len(gold_contexts)} gold contexts")
+    print(f"Loading gold passages from {path_input_gold_passages} ...")
+    gold_passages_for_questions = utils.read_json(path_input_gold_passages)
+    print(f"Loaded {len(gold_passages_for_questions)} gold passage records")
     possible_pubmed_ids = set()
     prefix = "http://www.ncbi.nlm.nih.gov/pubmed/"
-    for contexts_for_q in gold_contexts:
-        for context in contexts_for_q["contexts"]:
-            assert prefix in context["url"]
-            pmid = context["url"].replace(prefix, "")
+    for passages_for_question in gold_passages_for_questions:
+        for passage in passages_for_question["passages"]:
+            assert prefix in passage["url"]
+            pmid = passage["url"].replace(prefix, "")
             possible_pubmed_ids.add(pmid)
     print(f"Found {len(possible_pubmed_ids)} unique PubMed IDs in total")
 
@@ -43,7 +43,7 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input_passages", type=str, required=True)
-    parser.add_argument("--input_gold_contexts", type=str, required=True)
+    parser.add_argument("--input_gold_passages", type=str, required=True)
     parser.add_argument("--output_passages", type=str, required=True)
     args = parser.parse_args()
     main(args)

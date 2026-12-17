@@ -63,16 +63,16 @@ def main(args: argparse.Namespace) -> None:
 
     # Convert and save each labelled split in the common QA representation
     for split, claims in claims_by_split.items():
-        questions, gold_contexts_sets = convert_claims(
+        questions, gold_passage_sets_for_questions = convert_claims(
             claims=claims,
             split=split,
             evidence_key_to_text=evidence_key_to_text,
         )
 
         output_questions_file = os.path.join(output_dir, f"{split}.json")
-        output_gold_contexts_sets_file = os.path.join(
+        output_gold_passage_sets_file = os.path.join(
             output_dir,
-            f"{split}.gold_contexts_sets.json",
+            f"{split}.gold_passage_sets.json",
         )
 
         utils.write_json(
@@ -81,8 +81,8 @@ def main(args: argparse.Namespace) -> None:
             ensure_ascii=False,
         )
         utils.write_json(
-            output_gold_contexts_sets_file,
-            gold_contexts_sets,
+            output_gold_passage_sets_file,
+            gold_passage_sets_for_questions,
             ensure_ascii=False,
         )
 
@@ -91,9 +91,9 @@ def main(args: argparse.Namespace) -> None:
             f"into {output_questions_file}"
         )
         print(
-            f"Processed and saved {len(gold_contexts_sets)} FEVER {split} "
-            f"gold-context-set instances into "
-            f"{output_gold_contexts_sets_file}"
+            f"Processed and saved {len(gold_passage_sets_for_questions)} FEVER {split} "
+            f"gold passage set records into "
+            f"{output_gold_passage_sets_file}"
         )
 
 
@@ -370,7 +370,7 @@ def convert_claims(
     evidence_key_to_text: dict[tuple[str, int], str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     questions: list[dict[str, Any]] = []
-    gold_contexts_sets: list[dict[str, Any]] = []
+    gold_passage_sets_for_questions: list[dict[str, Any]] = []
 
     # Convert every claim while preserving each alternative evidence set
     for data in tqdm(claims, desc=f"Converting FEVER {split}"):
@@ -401,10 +401,10 @@ def convert_claims(
             }
         )
 
-        contexts_sets: list[dict[str, list[dict[str, Any]]]] = []
+        passage_sets: list[dict[str, list[dict[str, Any]]]] = []
         if data["label"] != "NOT ENOUGH INFO":
             for evidence_set in data["evidence"]:
-                contexts: list[dict[str, Any]] = []
+                passages: list[dict[str, Any]] = []
                 for evidence in evidence_set:
                     wikipedia_id = evidence[2]
                     sentence_id = evidence[3]
@@ -421,7 +421,7 @@ def convert_claims(
                     normalized_wikipedia_id = normalize_wikipedia_id(
                         wikipedia_id
                     )
-                    contexts.append(
+                    passages.append(
                         {
                             "passage_key": (
                                 "wikipedia/2017-06-01/"
@@ -436,16 +436,16 @@ def convert_claims(
                             "sentence_id": sentence_id,
                         }
                     )
-                contexts_sets.append({"contexts": contexts})
+                passage_sets.append({"passages": passages})
 
-        gold_contexts_sets.append(
+        gold_passage_sets_for_questions.append(
             {
                 "question_key": question_key,
-                "contexts_sets": contexts_sets,
+                "passage_sets": passage_sets,
             }
         )
 
-    return questions, gold_contexts_sets
+    return questions, gold_passage_sets_for_questions
 
 
 if __name__ == "__main__":

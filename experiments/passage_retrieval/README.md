@@ -35,7 +35,7 @@ This directory already includes example data.
 ```bash
 experiments/passage_retrieval/data/examples/corpus/passages.jsonl
 experiments/passage_retrieval/data/examples/qa/questions.json
-experiments/passage_retrieval/data/examples/qa/questions.gold_contexts.json
+experiments/passage_retrieval/data/examples/qa/questions.gold_passages.json
 ```
 
 ## Step 3. Configuration Setup

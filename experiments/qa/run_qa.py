@@ -30,7 +30,7 @@ def main(args):
 
     # Input Data
     input_questions_path = args.input_questions
-    input_contexts_path = args.input_contexts
+    input_passages_path = args.input_passages
 
     # Output Path
     results_dir = args.results_dir
@@ -85,11 +85,11 @@ def main(args):
     # Load questions
     questions = utils.read_json(input_questions_path)
 
-    # Load contexts
-    if input_contexts_path is not None:
-        contexts = utils.read_json(input_contexts_path)
+    # Load passages
+    if input_passages_path is not None:
+        passages_for_questions = utils.read_json(input_passages_path)
     else:
-        contexts = [None] * len(questions)
+        passages_for_questions = [None] * len(questions)
 
     ##################
     # Method Instantiation
@@ -131,28 +131,50 @@ def main(args):
     ##################
 
     logging.info(
-        f"Applying the QA component to {len(questions)} questions (+ contexts) "
-        f"in {input_questions_path} ({input_contexts_path}) ..."
+        f"Applying the QA component to {len(questions)} questions (+ context passages) "
+        f"in {input_questions_path} ({input_passages_path}) ..."
     )
 
     # Apply the QA component to the questions
     if batch_mode is None:
         result_questions = []
-        for question, contexts_for_q in tqdm(
-            zip(questions, contexts),
+        for question, passages_for_question in tqdm(
+            zip(questions, passages_for_questions),
             total=len(questions)
         ):
+            # Format the passages into context texts
+            if passages_for_question is None:
+                context_texts = None
+            else:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+
+            # Generate an answer
             result_question = answerer.answer(
                 question=question,
-                contexts_for_question=contexts_for_q
+                context_texts=context_texts,
             )
             result_questions.append(result_question)
 
     elif batch_mode == "submit":
+        # Format the passages into context texts
+        context_texts_list: list[list[str] | None] = []
+        for passages_for_question in passages_for_questions:
+            if passages_for_question is None:
+                context_texts_list.append(None)
+            else:
+                context_texts = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+                context_texts_list.append(context_texts)
+
         # Submit prompts
         batch_ids: list[str] = answerer.submit_batch(
             questions=questions,
-            contexts=contexts
+            context_texts_list=context_texts_list,
         )
         utils.write_json(
             os.path.join(
@@ -164,6 +186,18 @@ def main(args):
         logging.info(f"Submitted batches: {batch_ids}")
 
     elif batch_mode == "fetch":
+        # Format the passages into context texts
+        context_texts_list: list[list[str] | None] = []
+        for passages_for_question in passages_for_questions:
+            if passages_for_question is None:
+                context_texts_list.append(None)
+            else:
+                context_texts = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in passages_for_question["passages"]
+                ]
+                context_texts_list.append(context_texts)
+
         # Fetch and process the responses
         batch_ids: list[str] = utils.read_json(
             os.path.join(
@@ -173,7 +207,7 @@ def main(args):
         )
         result_questions = answerer.fetch_and_process_batch(
             questions=questions,
-            contexts=contexts,
+            context_texts_list=context_texts_list,
             batch_ids=batch_ids,
         )
 
@@ -291,7 +325,7 @@ if __name__ == "__main__":
 
     # Input Data
     parser.add_argument("--input_questions", type=str, required=True)
-    parser.add_argument("--input_contexts", type=str, default=None)
+    parser.add_argument("--input_passages", type=str, default=None)
 
     # Output Path
     parser.add_argument("--results_dir", type=str, required=True)

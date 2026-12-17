@@ -7,7 +7,7 @@ STORAGE_DATA=/home/nishida/storage/projects/kapipe/experiments/datasets
 
 # Results
 #   - STORAGE_DATA/bioasq/qa/train_dev.json
-#   - STORAGE_DATA/bioasq/qa/train_dev.contexts.json
+#   - STORAGE_DATA/bioasq/qa/train_dev.gold_passages.json
 python prepare_bioasq_qa.py \
     --input_file ${BIOASQ_TRAINDEV} \
     --output_file ${STORAGE_DATA}/bioasq/qa/train_dev.json
@@ -15,7 +15,7 @@ python prepare_bioasq_qa.py \
 
 # Results
 #   - STORAGE_DATA/bioasq/qa/train_dev_list_only_pubmed_limited.json
-#   - STORAGE_DATA/bioasq/qa/train_dev_list_only_pubmed_limited.contexts.json
+#   - STORAGE_DATA/bioasq/qa/train_dev_list_only_pubmed_limited.gold_passages.json
 python prepare_bioasq_qa.py \
     --input_file ${BIOASQ_TRAINDEV} \
     --output_file ${STORAGE_DATA}/bioasq/qa/train_dev_list_only_pubmed_limited.json \
@@ -26,5 +26,5 @@ python prepare_bioasq_qa.py \
 # Results
 #   - STORAGE_DATA/bioasq/corpus/passages.jsonl
 python prepare_bioasq_corpus.py \
-    --input_file ${STORAGE_DATA}/bioasq/qa/train_dev.contexts.json \
+    --input_file ${STORAGE_DATA}/bioasq/qa/train_dev.gold_passages.json \
     --output_file ${STORAGE_DATA}/bioasq/corpus/passages.jsonl

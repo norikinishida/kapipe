@@ -34,7 +34,7 @@ This directory already includes example data.
 
 ```bash
 experiments/graph_retrieval/data/examples/misc/graph.graphml
-experiments/graph_retrieval/data/examples/qa/questions.contexts.json
+experiments/graph_retrieval/data/examples/qa/questions.passages.json
 ```
 
 ## Step 3. Configuration Setup

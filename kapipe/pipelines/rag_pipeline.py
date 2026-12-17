@@ -7,7 +7,7 @@ from typing import Any
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import ContextsForOneExample, Passage, Question
+from ..datatypes import Passage, Question
 from ..passage_retrieval.base import BasePassageRetriever
 from ..qa.base import BaseQA
 
@@ -89,8 +89,8 @@ class RAGPipeline:
     ) -> list[Question] | None:
         """Retrieve passages for each question and generate answers."""
 
-        # Retrieve contexts for each question
-        contexts_list: list[ContextsForOneExample] = []
+        # Retrieve passages for each question
+        retrieved_passages_list: list[list[Passage]] = []
         for question in tqdm(questions, desc="Answering questions"):
 
             ######################################
@@ -102,13 +102,7 @@ class RAGPipeline:
                 queries=[question["question"]],
                 top_k=top_k,
             )[0]
-
-            # Create a ContextsForOneExample object for the question
-            contexts_for_question: ContextsForOneExample = {
-                "question_key": question["question_key"],
-                "contexts": retrieved_passages,
-            }
-            contexts_list.append(contexts_for_question)
+            retrieved_passages_list.append(retrieved_passages)
 
         ###############################
         # [Step 2] Answer Generation
@@ -116,26 +110,41 @@ class RAGPipeline:
 
         if batch_mode is None:
             results: list[Question] = []
-            for question, contexts_for_question in zip(
+            for question, retrieved_passages in zip(
                 questions,
-                contexts_list,
+                retrieved_passages_list,
             ):
+                # Format the retrieved passages into context texts
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_passages
+                ]
+
                 # Generate the final answer
                 result: Question = self.qa.answer(
                     question=question,
-                    contexts_for_question=contexts_for_question,
+                    context_texts=context_texts,
                 )
 
                 # Preserve intermediate results
-                result["contexts"] = contexts_for_question["contexts"]
+                result["passages"] = retrieved_passages
 
                 results.append(result)
 
         elif batch_mode == "submit":
+            # Format the retrieved passages into context texts
+            context_texts_list: list[list[str] | None] = []
+            for retrieved_passages in retrieved_passages_list:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_passages
+                ]
+                context_texts_list.append(context_texts)
+
             # Submit prompts
             batch_ids: list[str] = self.qa.submit_batch(
                 questions=questions,
-                contexts=contexts_list,
+                context_texts_list=context_texts_list,
             )
             utils.mkdir(batch_dir)
             utils.write_json(
@@ -145,19 +154,28 @@ class RAGPipeline:
             logger.info(f"Submitted batches {batch_ids}")
 
         elif batch_mode == "fetch":
+            # Format the retrieved passages into context texts
+            context_texts_list: list[list[str]] = []
+            for retrieved_passages in retrieved_passages_list:
+                context_texts: list[str] = [
+                    utils.create_text_from_passage(passage=p, sep=" : ")
+                    for p in retrieved_passages
+                ]
+                context_texts_list.append(context_texts)
+
             # Fetch and process the responses
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
             results: list[Question] = self.qa.fetch_and_process_batch(
                 questions=questions,
-                contexts=contexts_list,
+                context_texts_list=context_texts_list,
                 batch_ids=batch_ids,
             )
 
             # Preserve intermediate results
-            for result, contexts_for_question in zip(results, contexts_list):
-                result["contexts"] = contexts_for_question["contexts"]
+            for result, retrieved_passages in zip(results, retrieved_passages_list):
+                result["passages"] = retrieved_passages
 
         else:
             raise ValueError(
