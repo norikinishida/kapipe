@@ -10,7 +10,7 @@ import networkx as nx
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import Passage, Question
+from ..datatypes import Passage, Question, QuestionWithAnswer
 from ..graph_retrieval.base import BaseGraphRetriever
 from ..passage_graph_construction.base import BasePassageGraphConstructor
 from ..passage_retrieval.base import BasePassageRetriever
@@ -603,7 +603,7 @@ class ProStructRAGPipeline:
         # Batch API
         batch_mode: str | None = None,
         batch_dir: str | None = None,
-    ) -> list[Question] | None:
+    ) -> list[QuestionWithAnswer] | None:
         """Run all inference components and answer one question."""
 
         # Process each question individually
@@ -665,7 +665,7 @@ class ProStructRAGPipeline:
         #################################
 
         if batch_mode is None:
-            results: list[Question] = []
+            results: list[QuestionWithAnswer] = []
             for (
                 question,
                 anchor_propositions,
@@ -696,7 +696,7 @@ class ProStructRAGPipeline:
                     )
 
                 # Generate the final answer
-                result: Question = self.qa.answer(
+                result: QuestionWithAnswer = self.qa.answer(
                     question=question_with_time,
                     context_texts=[context_text],
                 )
@@ -773,7 +773,7 @@ class ProStructRAGPipeline:
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
-            results: list[Question] = self.qa.fetch_and_process_batch(
+            results: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
                 questions=question_with_time_list,
                 context_texts_list=context_texts_list,
                 batch_ids=batch_ids

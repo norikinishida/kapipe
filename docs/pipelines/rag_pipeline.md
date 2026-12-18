@@ -91,7 +91,7 @@ rag.load_index(
 
 ```python
 # Retrieve passages and answer the questions
-result_questions = rag.infer(
+result_answers = rag.infer(
     questions=questions,
     top_k=5,
 )
@@ -106,16 +106,16 @@ Passage Retrieval still runs during both calls.
 
 ```python
 # Submit requests for inference
-result_questions = rag.infer(
+result_answers = rag.infer(
     questions=questions,
     top_k=5,
     batch_mode="submit",
     batch_dir="./batches",
 )
-assert result_questions is None
+assert result_answers is None
 
 # Fetch the responses for inference
-result_questions = rag.infer(
+result_answers = rag.infer(
     questions=questions,
     top_k=5,
     batch_mode="fetch",
@@ -136,7 +136,7 @@ The contents of the retrieval index depend on the selected Passage Retrieval com
 
 Each output preserves the fields returned by the Question Answering component and adds `passages`, containing the passages returned by Passage Retrieval.
 
-The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
+The pipeline does not save inference output automatically. The caller is responsible for saving `result_answers`.
 
 ## Example
 

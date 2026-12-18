@@ -17,6 +17,7 @@ from ..datatypes import (
     EntityPage,
     Passage,
     Question,
+    QuestionWithAnswer,
 )
 from ..docre.base import BaseDocRE
 from ..ed_reranking.base import BaseEDReranker
@@ -625,7 +626,7 @@ class GraphRAGPipeline:
         # Batch API
         batch_mode: str | None = None,
         batch_dir: str | None = None,
-    ) -> list[Question] | None:
+    ) -> list[QuestionWithAnswer] | None:
         """Run all inference components and answer the questions."""
 
         # Retrieve passages for each question
@@ -648,7 +649,7 @@ class GraphRAGPipeline:
         ###############################
 
         if batch_mode is None:
-            results: list[Question] = []
+            results: list[QuestionWithAnswer] = []
             for question, retrieved_chunked_reports in zip(
                 questions,
                 retrieved_chunked_reports_list,
@@ -660,7 +661,7 @@ class GraphRAGPipeline:
                 ]
 
                 # Generate the final answer
-                result: Question = self.qa.answer(
+                result: QuestionWithAnswer = self.qa.answer(
                     question=question,
                     context_texts=context_texts,
                 )
@@ -706,7 +707,7 @@ class GraphRAGPipeline:
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
-            results: list[Question] = self.qa.fetch_and_process_batch(
+            results: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
                 questions=questions,
                 context_texts_list=context_texts_list,
                 batch_ids=batch_ids,

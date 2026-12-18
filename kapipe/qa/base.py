@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from ..datatypes import Question
+from ..datatypes import Question, QuestionWithAnswer
 
 
 class BaseQA(ABC):
@@ -13,5 +13,5 @@ class BaseQA(ABC):
         self,
         question: Question,
         context_texts: list[str] | None = None
-    ) -> Question:
+    ) -> QuestionWithAnswer:
         """Answer a single question."""

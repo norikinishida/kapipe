@@ -1,74 +1,73 @@
 import re
 from collections import Counter
+from typing import Any
 
 from ... import utils
+from ...datatypes import AnswerItem, QuestionWithAnswer
 
 
-def token_level_f1(pred_path, gold_path):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Question]
-    gold_path : str | list[Question]
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def token_level_f1(
+    pred_path: str | list[QuestionWithAnswer],
+    gold_path: str | list[QuestionWithAnswer]
+) -> dict[str, Any]:
     scores = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_questions = utils.read_json(pred_path)
+        pred_answers = utils.read_json(pred_path)
     else:
-        pred_questions = pred_path
-    assert isinstance(pred_questions, list)
+        pred_answers = pred_path
+    assert isinstance(pred_answers, list)
 
     # Load gold answers
     if isinstance(gold_path, str):
-        gold_questions = utils.read_json(gold_path)
+        gold_answers = utils.read_json(gold_path)
     else:
-        gold_questions = gold_path
-    assert isinstance(gold_questions, list)
+        gold_answers = gold_path
+    assert isinstance(gold_answers, list)
 
     # Check
-    assert len(pred_questions) == len(gold_questions)
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
-        assert pred_question["question_key"] == gold_question["question_key"]
+    assert len(pred_answers) == len(gold_answers)
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
+        assert pred_answer["question_key"] == gold_answer["question_key"]
 
     # Evaluate predictions
     scores["token_level_f1"] = _token_level_f1(
-        pred_questions=pred_questions,
-        gold_questions=gold_questions,
+        pred_answers=pred_answers,
+        gold_answers=gold_answers,
     )
 
     return scores
 
 
-def _token_level_f1(pred_questions, gold_questions):
+def _token_level_f1(
+    pred_answers: list[QuestionWithAnswer],
+    gold_answers: list[QuestionWithAnswer]
+) -> dict[str, int | float]:
     scores = {}
 
     # Initialize accumulators
     total_count = 0
     total_score = 0.0
 
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
         # Normalize the predicted answer in the same style as accuracy.py
-        pred_ans_str = pred_question["output_answer"].lower()
+        pred_answer_str = pred_answer["output_answer"].lower()
 
         # Count one question (= one gold answer)
         total_count += 1
 
         # Find the best score over acceptable gold-answer synonyms
         best_score = 0.0
-        for gold_ans in gold_question["answers"]:
+        gold_answer_items: list[AnswerItem] = gold_answer["answers"]
+        for gold_answer_item in gold_answer_items:
             # Normalize the gold-answer synonym
-            gold_ans_str = gold_ans["answer"].lower()
+            gold_answer_str = gold_answer_item["answer"].lower()
 
             # Compute a token-level F1 score
             score = _compute_token_level_f1(
-                pred_ans_str=pred_ans_str,
-                gold_ans_str=gold_ans_str
+                pred_answer_str=pred_answer_str,
+                gold_answer_str=gold_answer_str
             )
 
             # Keep the best synonym score
@@ -89,10 +88,13 @@ def _token_level_f1(pred_questions, gold_questions):
     return scores
 
 
-def _compute_token_level_f1(pred_ans_str, gold_ans_str):
+def _compute_token_level_f1(
+    pred_answer_str: str,
+    gold_answer_str: str
+) -> float:
     # Split answers into simple word tokens
-    pred_tokens = _tokenize_answer(pred_ans_str)
-    gold_tokens = _tokenize_answer(gold_ans_str)
+    pred_tokens = _tokenize_answer(pred_answer_str)
+    gold_tokens = _tokenize_answer(gold_answer_str)
 
     # Handle empty answers
     if len(pred_tokens) == 0 or len(gold_tokens) == 0:
@@ -116,7 +118,7 @@ def _compute_token_level_f1(pred_ans_str, gold_ans_str):
     return 2.0 * precision * recall / (precision + recall)
 
 
-def _tokenize_answer(answer):
+def _tokenize_answer(answer: str) -> list[str]:
     # Remove punctuation-like characters by keeping word tokens
     tokens = re.findall(r"\w+", answer)
 

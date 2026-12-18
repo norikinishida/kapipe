@@ -7,7 +7,7 @@ from typing import Any
 from tqdm import tqdm
 
 from .. import utils
-from ..datatypes import Passage, Question
+from ..datatypes import Passage, Question, QuestionWithAnswer
 from ..passage_retrieval.base import BasePassageRetriever
 from ..qa.base import BaseQA
 
@@ -86,7 +86,7 @@ class RAGPipeline:
         # Batch API
         batch_mode: str | None = None,
         batch_dir: str | None = None,
-    ) -> list[Question] | None:
+    ) -> list[QuestionWithAnswer] | None:
         """Retrieve passages for each question and generate answers."""
 
         # Retrieve passages for each question
@@ -109,7 +109,7 @@ class RAGPipeline:
         ###############################
 
         if batch_mode is None:
-            results: list[Question] = []
+            results: list[QuestionWithAnswer] = []
             for question, retrieved_passages in zip(
                 questions,
                 retrieved_passages_list,
@@ -121,7 +121,7 @@ class RAGPipeline:
                 ]
 
                 # Generate the final answer
-                result: Question = self.qa.answer(
+                result: QuestionWithAnswer = self.qa.answer(
                     question=question,
                     context_texts=context_texts,
                 )
@@ -167,7 +167,7 @@ class RAGPipeline:
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
-            results: list[Question] = self.qa.fetch_and_process_batch(
+            results: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
                 questions=questions,
                 context_texts_list=context_texts_list,
                 batch_ids=batch_ids,

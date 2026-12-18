@@ -1,87 +1,87 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import AnswerItem, QuestionWithAnswer
 
 
-def recall(pred_path, gold_path, exact_match=False):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Question]
-    gold_path : str | list[Question]
-    exact_match : bool
-        by default False
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def recall(
+    pred_path: str | list[QuestionWithAnswer],
+    gold_path: str | list[QuestionWithAnswer],
+    exact_match: bool = False
+) -> dict[str, Any]:
     scores = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_questions = utils.read_json(pred_path)
+        pred_answers = utils.read_json(pred_path)
     else:
-        pred_questions = pred_path
-    assert isinstance(pred_questions, list)
+        pred_answers = pred_path
+    assert isinstance(pred_answers, list)
     if isinstance(gold_path, str):
-        gold_questions = utils.read_json(gold_path)
+        gold_answers = utils.read_json(gold_path)
     else:
-        gold_questions = gold_path
-    assert isinstance(gold_questions, list)
+        gold_answers = gold_path
+    assert isinstance(gold_answers, list)
 
     # Check
-    assert len(pred_questions) == len(gold_questions)
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
-        assert pred_question["question_key"] == gold_question["question_key"]
+    assert len(pred_answers) == len(gold_answers)
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
+        assert pred_answer["question_key"] == gold_answer["question_key"]
 
     # Evaluate
     scores["recall"] = _recall(
-        pred_questions=pred_questions,
-        gold_questions=gold_questions,
+        pred_answers=pred_answers,
+        gold_answers=gold_answers,
         exact_match=exact_match
     )
     return scores
 
     
-def _recall(pred_questions, gold_questions, exact_match):
+def _recall(
+    pred_answers: list[QuestionWithAnswer],
+    gold_answers: list[QuestionWithAnswer],
+    exact_match: bool
+) -> dict[str, int | float]:
     scores = {}
 
     # Initialize accumulators
     total_count = 0
     total_count_correct = 0
 
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
         # Normalize the predicted answer
-        pred_ans_str = pred_question["output_answer"].lower()
+        pred_answer_str = pred_answer["output_answer"].lower()
 
         # Collect synonyms for each gold answer
         index_to_synonyms: dict[int, list[str]] = {}
-        for gold_ans in gold_question["answers"]:
-            if gold_ans["answer_type"] == "list":
+        gold_answer_items: list[AnswerItem] = gold_answer["answers"]
+        for gold_answer_item in gold_answer_items:
+            if gold_answer_item["answer_type"] == "list":
                 # Normalize the gold-answer synonym
-                gold_ans_str = gold_ans["answer"].lower()
+                gold_answer_str = gold_answer_item["answer"].lower()
 
                 # Initialize the list of synonyms for this gold answer
-                list_index = gold_ans["list_index"]
+                list_index = gold_answer_item["list_index"]
                 if list_index not in index_to_synonyms:
                     index_to_synonyms[list_index] = []
 
                 # Append the normalized synonym to the list
-                index_to_synonyms[list_index].append(gold_ans_str)
+                index_to_synonyms[list_index].append(gold_answer_str)
 
         for list_index, synonyms in index_to_synonyms.items():
             # Count one gold answer
             total_count += 1
 
             # Match against each gold-answer synonym
-            for gold_ans_str in synonyms:
+            for gold_answer_str in synonyms:
 
                 # Compute an exact-match/paratial-match score
                 if exact_match:
-                    if pred_ans_str == gold_ans_str:
+                    if pred_answer_str == gold_answer_str:
                         total_count_correct += 1
                         break
                 else:
-                    if pred_ans_str in gold_ans_str or gold_ans_str in pred_ans_str:
+                    if pred_answer_str in gold_answer_str or gold_answer_str in pred_answer_str:
                         total_count_correct += 1
                         break
 

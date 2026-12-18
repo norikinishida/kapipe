@@ -33,7 +33,7 @@ Pass contexts as a list of strings (`list[str]`) using the `context_texts` argum
 
 ## Output
 
-The output preserves the input question fields and adds answer-related fields.
+The output is a dictionary that preserves the input question fields and adds answer-related fields.
 
 | Field | Type | Description |
 |---|---|---|
@@ -87,7 +87,7 @@ answerer = LLMQA(
 )
 
 # Answer a question with context texts
-result_question = answerer.answer(
+result_answer = answerer.answer(
     question=question,
     context_texts=context_texts,
 )
@@ -108,7 +108,7 @@ answerer = LLMQA(
 )
 
 # Answer a question without context
-result_question = answerer.answer(
+result_answer = answerer.answer(
     question=question,
     context_texts=None,
 )
@@ -126,7 +126,7 @@ batch_ids = answerer.submit_batch(
 )
 
 # Fetch and process the results after all OpenAI batches are complete
-result_questions = answerer.fetch_and_process_batch(
+result_answers = answerer.fetch_and_process_batch(
     questions=questions,
     context_texts_list=context_texts_list,
     batch_ids=batch_ids,

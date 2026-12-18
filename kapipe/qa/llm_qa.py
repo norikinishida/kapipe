@@ -7,7 +7,7 @@ import logging
 import torch
 
 from .. import utils
-from ..datatypes import Question
+from ..datatypes import Question, QuestionWithAnswer
 from ..llms import HuggingFaceLLM, OpenAILLM
 from .base import BaseQA
 
@@ -43,7 +43,7 @@ class LLMQA(BaseQA):
         question: Question,
         # Optional: context augmentation
         context_texts: list[str] | None = None
-    ) -> Question:
+    ) -> QuestionWithAnswer:
         """Answer a single question."""
 
         with torch.no_grad():
@@ -293,7 +293,7 @@ class LLMQA(BaseQA):
         questions: list[Question],
         batch_ids: list[str],
         context_texts_list: list[list[str] | None] | None = None,
-    ) -> list[Question]:
+    ) -> list[QuestionWithAnswer]:
         """Fetch responses and answer the original questions.
 
         Require the same questions, contexts, order, model settings, prompt
@@ -328,7 +328,7 @@ class LLMQA(BaseQA):
             )
 
         # Process each Batch response using the same procedure as answer()
-        results: list[Question] = []
+        results: list[QuestionWithAnswer] = []
         for question, context_texts, generated_text in zip(
             questions,
             context_texts_list,
