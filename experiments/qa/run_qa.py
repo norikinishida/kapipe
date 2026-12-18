@@ -41,7 +41,7 @@ def main(args):
 
     # Evaluation
     do_evaluation = args.do_evaluation
-    gold_questions_path = args.gold
+    gold_answers_path = args.gold
 
     # Batch API
     batch_mode: str | None = args.batch_mode
@@ -137,7 +137,7 @@ def main(args):
 
     # Apply the QA component to the questions
     if batch_mode is None:
-        result_questions = []
+        result_answers = []
         for question, passages_for_question in tqdm(
             zip(questions, passages_for_questions),
             total=len(questions)
@@ -152,11 +152,11 @@ def main(args):
                 ]
 
             # Generate an answer
-            result_question = answerer.answer(
+            result_answer = answerer.answer(
                 question=question,
                 context_texts=context_texts,
             )
-            result_questions.append(result_question)
+            result_answers.append(result_answer)
 
     elif batch_mode == "submit":
         # Format the passages into context texts
@@ -205,7 +205,7 @@ def main(args):
                 f"{base_filename}.batch_ids.json",
             )
         )
-        result_questions = answerer.fetch_and_process_batch(
+        result_answers = answerer.fetch_and_process_batch(
             questions=questions,
             context_texts_list=context_texts_list,
             batch_ids=batch_ids,
@@ -219,24 +219,24 @@ def main(args):
 
     if batch_mode != "submit":
         # Save the QA results
-        output_questions_path = os.path.join(
+        output_answers_path = os.path.join(
             base_output_path,
             f"{base_filename}.pred.json"
         )
-        utils.write_json(output_questions_path, result_questions)
-        logging.info(f"Saved the prediction results to {output_questions_path}")
+        utils.write_json(output_answers_path, result_answers)
+        logging.info(f"Saved the prediction results to {output_answers_path}")
 
         # Save the prompt-response pairs in plain text
-        if "qa_prompt" in result_questions[0] and "qa_generated_text" in result_questions[0]:
+        if "qa_prompt" in result_answers[0] and "qa_generated_text" in result_answers[0]:
             output_text_path = os.path.join(
                 base_output_path,
                 f"{base_filename}.prompt_and_response.txt"
             )
             with open(output_text_path, "w") as f:
-                for q in result_questions:
-                    question_key = q["question_key"]
-                    prompt = q["qa_prompt"]
-                    generated_text = q["qa_generated_text"]
+                for result_answer in result_answers:
+                    question_key = result_answer["question_key"]
+                    prompt = result_answer["qa_prompt"]
+                    generated_text = result_answer["qa_generated_text"]
                     f.write("-------------------------------------\n\n")
                     f.write(f"QUESTION_KEY: {question_key}\n\n")
                     f.write("PROMPT:\n")
@@ -251,25 +251,25 @@ def main(args):
 
         if do_evaluation:
             # Validate that the gold questions path is provided
-            if gold_questions_path is None:
+            if gold_answers_path is None:
                 raise ValueError("--gold is required when --do_evaluation is set")
 
             # Evaluate the prediction results
             scores = evaluation.qa.accuracy(
-                pred_path=output_questions_path,
-                gold_path=gold_questions_path,
+                pred_path=output_answers_path,
+                gold_path=gold_answers_path,
                 exact_match=False,
             )
             scores.update(
                 evaluation.qa.token_level_f1(
-                    pred_path=output_questions_path,
-                    gold_path=gold_questions_path
+                    pred_path=output_answers_path,
+                    gold_path=gold_answers_path
                 )
             )
             scores.update(
                 evaluation.qa.recall(
-                    pred_path=output_questions_path,
-                    gold_path=gold_questions_path,
+                    pred_path=output_answers_path,
+                    gold_path=gold_answers_path,
                     exact_match=False,
                 )
             )

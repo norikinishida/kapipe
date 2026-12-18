@@ -3,7 +3,7 @@ from typing import Any
 
 
 __all__ = [
-    "Answer",
+    "AnswerItem",
     "CandEntKeyInfo",
     "CandidateEntitiesForDocument",
     "CommunityRecord",
@@ -15,12 +15,13 @@ __all__ = [
     "Passage",
     "PassagesForOneExample",
     "Question",
+    "QuestionWithAnswer",
     "Triple",
 ]
 
 
 _NAME_TO_MODULE = {
-    "Answer": "datatypes",
+    "AnswerItem": "datatypes",
     "CandEntKeyInfo": "datatypes",
     "CandidateEntitiesForDocument": "datatypes",
     "CommunityRecord": "datatypes",
@@ -32,6 +33,7 @@ _NAME_TO_MODULE = {
     "Passage": "datatypes",
     "PassagesForOneExample": "datatypes",
     "Question": "datatypes",
+    "QuestionWithAnswer": "datatypes",
     "Triple": "datatypes",
 }
 

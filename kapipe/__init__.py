@@ -2,7 +2,7 @@ import importlib
 from types import ModuleType
 
 
-__version__ = "0.5.0"
+__version__ = "0.5.1"
 
 
 __all__ = [
@@ -30,8 +30,10 @@ __all__ = [
     "passage_retrieval",
     "graph_retrieval",
 
-    # Others
+    # Components for Knowledge Utilization
     "qa",
+
+    # Others
     "llms",
     "nn_utils",
     "evaluation",

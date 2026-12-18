@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import spacy
 from spacy.lang.en import English
 
@@ -12,7 +14,7 @@ class Chunker(BaseChunker):
     def __init__(self, model_name: str | None = None) -> None:
 
         if model_name is None:
-            self.nlp = English()
+            self.nlp: spacy.Language = English()
             self.nlp.add_pipe("sentencizer")
         else:
             self.nlp = spacy.load(model_name, disable=["ner", "textcat"])
@@ -24,14 +26,14 @@ class Chunker(BaseChunker):
     def split_text_to_tokens(self, text: str) -> list[str]:
         """Split the text into tokens."""
 
-        doc = self.nlp(text)
+        doc: spacy.tokens.Doc = self.nlp(text)
         return [tok.text for tok in doc]
 
     def split_text_to_sentences(self, text: str) -> list[str]:
         """Split the text into sentences."""
 
         if len(text) < self.nlp.max_length:
-            doc = self.nlp(text)
+            doc: spacy.tokens.Doc = self.nlp(text)
             return [s.text for s in doc.sents if s.text.strip()]
         return self._split_text_long(text=text)
 
@@ -39,10 +41,10 @@ class Chunker(BaseChunker):
         """Split a long text into sentences."""
 
         # Split the long text into paragraphs
-        lines = text.split("\n")
+        lines: list[str] = text.split("\n")
         lines = [l + "\n" for l in lines[:-1]] + lines[-1:]
         paragraphs: list[str] = []
-        buffer = ""
+        buffer: str = ""
         for line in lines:
             if line.strip() == "":
                 buffer += line
@@ -56,14 +58,14 @@ class Chunker(BaseChunker):
         # Split each paragraph independently
         sentences: list[str] = []
         for line in paragraphs:
-            doc = self.nlp(line)
+            doc: spacy.tokens.Doc = self.nlp(line)
             sentences.extend([s.text for s in doc.sents if s.text.strip()])
         return sentences
 
     def split_text_to_tokenized_sentences(self, text: str) -> list[list[str]]:
         """Split the text into tokenized sentences."""
 
-        doc = self.nlp(text)
+        doc: spacy.tokens.Doc = self.nlp(text)
         return [
             [tok.text for tok in sent] for sent in doc.sents if len(sent) > 0
         ]
@@ -75,10 +77,10 @@ class Chunker(BaseChunker):
 
         # Initialize the buffer
         buffer: list[str] = []
-        buffer_len = 0
+        buffer_len: int = 0
 
         # Split the text into sentences
-        sentences = self.split_text_to_sentences(text=text)
+        sentences: list[str] = self.split_text_to_sentences(text=text)
 
         for sent in sentences:
             # Append a sentence to the current buffer
@@ -88,7 +90,7 @@ class Chunker(BaseChunker):
             # Add the current buffer as a new chunk when it reaches the window size
             if buffer_len >= window_size:
                 # Textualize the current buffer
-                chunk = " ".join(buffer)
+                chunk: str = " ".join(buffer)
                 chunks.append(chunk)
 
                 # Initialize the buffer
@@ -113,13 +115,13 @@ class Chunker(BaseChunker):
         """Split a Passage into chunked Passages, each chunk having a maximum of `window_size` words."""
 
         # Split the Passage content
-        chunks = self.split_text_to_chunks(
+        chunks: list[str] = self.split_text_to_chunks(
             text=passage["text"],
             window_size=window_size
         )
 
         # Extract metadata except fields reconstructed for each chunk
-        metadata = {
+        metadata: dict[str, Any] = {
             key: value
             for key, value in passage.items()
             if key not in {"passage_key", "title", "text", "source_passage_key"}
@@ -159,13 +161,13 @@ class Chunker(BaseChunker):
 
         if do_tokenize:
             # Split the text to (tokenized) sentences
-            sentences = self.split_text_to_tokenized_sentences(text=passage["text"])
+            sentences: list[list[str]] | list[str] = self.split_text_to_tokenized_sentences(text=passage["text"])
             sentences = [" ".join(s) for s in sentences]
 
             # Prepend the title as the first (tokenized) sentence
             if "title" in passage:
-                title = self.split_text_to_tokens(text=passage["title"])
-                title = " ".join(title)
+                title_tokens: list[str] = self.split_text_to_tokens(text=passage["title"])
+                title: str = " ".join(title_tokens)
                 sentences = [title] + sentences
 
             # Clean up the sentences
@@ -183,7 +185,7 @@ class Chunker(BaseChunker):
             sentences = self.remove_line_breaks(sentences=sentences)
 
         # Create a Document object
-        document = {
+        document: Document = {
             "doc_key": doc_key,
             "source_passage": passage,
             "sentences": sentences
@@ -199,20 +201,20 @@ class Chunker(BaseChunker):
         """Convert a text to a Document, optionally prepending the title as the first sentence."""
 
         # Split the text to (tokenized) sentences
-        sentences = self.split_text_to_tokenized_sentences(text=text)
+        sentences: list[list[str]] | list[str] = self.split_text_to_tokenized_sentences(text=text)
         sentences = [" ".join(s) for s in sentences]
 
         # Prepend the title as the first (tokenized) sentence
         if title:
-            title = self.split_text_to_tokens(text=title)
-            title = " ".join(title)
+            title_tokens: list[str] = self.split_text_to_tokens(text=title)
+            title = " ".join(title_tokens)
             sentences = [title] + sentences
 
         # Clean up the sentences
         sentences = self.remove_line_breaks(sentences=sentences)
 
         # Create a Document object
-        document = {
+        document: Document = {
             "doc_key": doc_key,
             "source_text": text,
             "sentences": sentences

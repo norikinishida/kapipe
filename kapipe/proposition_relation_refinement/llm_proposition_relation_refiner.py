@@ -11,7 +11,7 @@ from ..llms import BaseLLM, OpenAILLM
 from .base import BasePropositionRelationRefiner
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
@@ -27,12 +27,12 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
         use_timestamp: bool = False,
     ) -> None:
 
-        self.model = model
-        self.prompt_template_name_or_path = prompt_template_name_or_path
-        self.use_timestamp = use_timestamp
+        self.model: BaseLLM = model
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
+        self.use_timestamp: bool = use_timestamp
 
         # Load the prompt template
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name=(
                 "kapipe.proposition_relation_refinement.prompt_templates"
@@ -40,7 +40,7 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
         )
 
         # Validate every placeholder required by prompt generation
-        required_placeholders = [
+        required_placeholders: list[str] = [
             "{subject}",
             "{object}",
             "{predicted_relation}",
@@ -64,13 +64,13 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
                 self.model.llm.eval()
 
             # Generate the prompt
-            prompt = self.generate_prompt(triple=triple)
+            prompt: str = self.generate_prompt(triple=triple)
 
             # Generate the response
-            generated_text = self.model.generate(prompt)
+            generated_text: str = self.model.generate(prompt)
 
             # Parse the generated response into a refined triple
-            refined_triple = self.parse(
+            refined_triple: dict[str, Any] = self.parse(
                 triple=triple,
                 generated_text=generated_text,
             )
@@ -84,15 +84,15 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
         """Generate a prompt from a proposition relation triple."""
 
         # Verbalize both propositions under the same timestamp policy
-        subject_text = self.textualize_proposition(
+        subject_text: str = self.textualize_proposition(
             proposition=triple["head"],
         )
-        object_text = self.textualize_proposition(
+        object_text: str = self.textualize_proposition(
             proposition=triple["tail"],
         )
 
         # Fill the prompt with the propositions and current prediction
-        prompt = self.prompt_template.format(
+        prompt: str = self.prompt_template.format(
             subject=subject_text,
             object=object_text,
             predicted_relation=triple["relation"],
@@ -109,8 +109,8 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
 
         # Include the timestamp only when temporal information is requested
         if self.use_timestamp:
-            timestamp = proposition["timestamp"].strip()
-            text = proposition["text"].strip()
+            timestamp: str = proposition["timestamp"].strip()
+            text: str = proposition["text"].strip()
             return f"[As of {timestamp}] {text}"
 
         # Avoid accessing optional timestamp metadata by default
@@ -124,14 +124,14 @@ class LLMPropositionRelationRefiner(BasePropositionRelationRefiner):
         """Parse the generated text into a refined relation triple."""
 
         # Parse the generated response as a JSON object
-        output = utils.safe_json_loads(
+        output: dict[str, Any] = utils.safe_json_loads(
             generated_text=generated_text,
             fallback={},
         )
 
         # Extract the refined relation and explanation from the parsed output
-        refined_relation = output.get("verified_relation", "NOREL")
-        refined_explanation = output.get("explanation", "")
+        refined_relation: str = output.get("verified_relation", "NOREL")
+        refined_explanation: str = output.get("explanation", "")
         if not isinstance(refined_relation, str):
             logger.warning(
                 f"Invalid refined relation: {refined_relation}"

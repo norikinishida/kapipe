@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 import torch
 
@@ -10,7 +11,7 @@ from ..llms import BaseLLM, OpenAILLM
 from .base import BasePropositionExtractor
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class LLMPropositionExtractor(BasePropositionExtractor):
@@ -24,11 +25,11 @@ class LLMPropositionExtractor(BasePropositionExtractor):
         prompt_template_name_or_path: str = "proposition_extraction_03",
     ) -> None:
 
-        self.model = model
-        self.prompt_template_name_or_path = prompt_template_name_or_path
+        self.model: BaseLLM = model
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
 
         # Load the prompt template for proposition extraction
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name=(
                 "kapipe.proposition_extraction.prompt_templates"
@@ -53,13 +54,13 @@ class LLMPropositionExtractor(BasePropositionExtractor):
                 self.model.llm.eval()
 
             # Generate the prompt
-            prompt = self.generate_prompt(passage=passage)
+            prompt: str = self.generate_prompt(passage=passage)
 
             # Generate the response
-            generated_text = self.model.generate(prompt)
+            generated_text: str = self.model.generate(prompt)
 
             # Parse the generated response into proposition statements
-            statements = self.parse(generated_text=generated_text)
+            statements: list[str] = self.parse(generated_text=generated_text)
 
             # Treat the title as the first proposition 
             # when it is available and non-empty.
@@ -67,7 +68,7 @@ class LLMPropositionExtractor(BasePropositionExtractor):
                 statements = [passage["title"].strip()] + statements
 
             # Preserve metadata except fields reconstructed for each proposition
-            metadata = {
+            metadata: dict[str, Any] = {
                 key: value
                 for key, value in passage.items()
                 if key not in {"passage_key", "title", "text", "source_passage_key"}
@@ -103,7 +104,7 @@ class LLMPropositionExtractor(BasePropositionExtractor):
         """Parse the generated response into proposition statements."""
 
         # Parse the generated response as a JSON array
-        records = utils.safe_json_loads(
+        records: list[dict[str, Any]] = utils.safe_json_loads(
             generated_text=generated_text,
             fallback=[],
             list_type=True,
@@ -121,7 +122,7 @@ class LLMPropositionExtractor(BasePropositionExtractor):
                 continue
 
             # Skip records that do not contain all required keys
-            required_keys = {"text"}
+            required_keys: set[str] = {"text"}
             if not required_keys.issubset(record.keys()):
                 logger.warning(
                     "Skipped a proposition with missing fields: %s",
@@ -130,7 +131,7 @@ class LLMPropositionExtractor(BasePropositionExtractor):
                 continue
 
             # Skip records with non-string text
-            statement = record["text"]
+            statement: str = record["text"]
             if not isinstance(statement, str):
                 logger.warning(
                     "Skipped a proposition with non-string text: %s",
@@ -202,14 +203,14 @@ class LLMPropositionExtractor(BasePropositionExtractor):
         propositions: list[Passage] = []
         for passage, generated_text in zip(passages, generated_texts, strict=True):
             # Parse the generated response into proposition statements
-            statements = self.parse(generated_text=generated_text)
+            statements: list[str] = self.parse(generated_text=generated_text)
 
             # Treat the title as the first proposition when it is available
             if "title" in passage and passage["title"].strip():
                 statements = [passage["title"].strip()] + statements
 
             # Preserve metadata except fields reconstructed for each proposition
-            metadata = {
+            metadata: dict[str, Any] = {
                 key: value
                 for key, value in passage.items()
                 if key not in {"passage_key", "title", "text", "source_passage_key"}

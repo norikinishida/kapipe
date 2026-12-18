@@ -17,6 +17,7 @@ from ..datatypes import (
     EntityPage,
     Passage,
     Question,
+    QuestionWithAnswer,
 )
 from ..docre.base import BaseDocRE
 from ..ed_reranking.base import BaseEDReranker
@@ -220,6 +221,8 @@ class GraphRAGPipeline:
             for document in tqdm(
                 new_documents_with_mentions, desc="Retrieving candidate entities"
             ):
+                document_with_candidates: Document
+                candidate_entities_for_doc: CandidateEntitiesForDocument
                 document_with_candidates, candidate_entities_for_doc = (
                     self.ed_retrieval.search(
                         document=document,
@@ -279,22 +282,22 @@ class GraphRAGPipeline:
 
                 # Split documents (with candidates) and candidate entities
                 # into new and existing based on the target document keys
-                new_documents_with_candidates = [
+                new_documents_with_candidates: list[Document] = [
                     document
                     for document in _documents_with_candidates
                     if document["doc_key"] in target_doc_keys
                 ]
-                existing_documents_with_candidates = [
+                existing_documents_with_candidates: list[Document] = [
                     document
                     for document in _documents_with_candidates
                     if document["doc_key"] not in target_doc_keys
                 ]
-                new_candidate_entities = [
+                new_candidate_entities: list[CandidateEntitiesForDocument] = [
                     candidate_entities_for_doc
                     for candidate_entities_for_doc in _candidate_entities
                     if candidate_entities_for_doc["doc_key"] in target_doc_keys
                 ]
-                existing_candidate_entities = [
+                existing_candidate_entities: list[CandidateEntitiesForDocument] = [
                     candidate_entities_for_doc
                     for candidate_entities_for_doc in _candidate_entities
                     if candidate_entities_for_doc["doc_key"] not in target_doc_keys
@@ -398,12 +401,12 @@ class GraphRAGPipeline:
 
                 # Split the documents (with entities) into new and existing
                 # based on the target document keys.
-                new_documents_with_entities = [
+                new_documents_with_entities: list[Document] = [
                     document
                     for document in _documents_with_entities
                     if document["doc_key"] in target_doc_keys
                 ]
-                existing_documents_with_triples = [
+                existing_documents_with_triples: list[Document] = [
                     document
                     for document in _documents_with_entities
                     if document["doc_key"] not in target_doc_keys
@@ -509,7 +512,7 @@ class GraphRAGPipeline:
         ):
             # Load inputs for standalone execution
             if target_component is not None:
-                graph = nx.read_graphml(
+                graph: nx.DiGraph | nx.MultiDiGraph = nx.read_graphml(
                     os.path.join(index_dir, "graph.graphml")
                 )
 
@@ -532,10 +535,10 @@ class GraphRAGPipeline:
         if target_component is None or target_component == "report_generation":
             # Load inputs for standalone execution
             if target_component is not None:
-                graph = nx.read_graphml(
+                graph: nx.DiGraph | nx.MultiDiGraph = nx.read_graphml(
                     os.path.join(index_dir, "graph.graphml")
                 )
-                communities = utils.read_json(
+                communities: list[CommunityRecord] = utils.read_json(
                     os.path.join(index_dir, "communities.json")
                 )
 
@@ -560,7 +563,7 @@ class GraphRAGPipeline:
         if target_component is None or target_component == "chunking":
             # Load inputs for standalone execution
             if target_component is not None:
-                reports = utils.read_jsonl(
+                reports: list[Passage] = utils.read_jsonl(
                     os.path.join(index_dir, "reports.jsonl")
                 )
 
@@ -591,7 +594,7 @@ class GraphRAGPipeline:
         ):
             # Load inputs for standalone execution
             if target_component is not None:
-                chunked_reports = utils.read_jsonl(
+                chunked_reports: list[Passage] = utils.read_jsonl(
                     os.path.join(index_dir, "chunked_reports.jsonl")
                 )
 
@@ -625,7 +628,7 @@ class GraphRAGPipeline:
         # Batch API
         batch_mode: str | None = None,
         batch_dir: str | None = None,
-    ) -> list[Question] | None:
+    ) -> list[QuestionWithAnswer] | None:
         """Run all inference components and answer the questions."""
 
         # Retrieve passages for each question
@@ -648,7 +651,7 @@ class GraphRAGPipeline:
         ###############################
 
         if batch_mode is None:
-            results: list[Question] = []
+            result_answers: list[QuestionWithAnswer] = []
             for question, retrieved_chunked_reports in zip(
                 questions,
                 retrieved_chunked_reports_list,
@@ -660,15 +663,15 @@ class GraphRAGPipeline:
                 ]
 
                 # Generate the final answer
-                result: Question = self.qa.answer(
+                result_answer: QuestionWithAnswer = self.qa.answer(
                     question=question,
                     context_texts=context_texts,
                 )
 
                 # Preserve intermediate results
-                result["passages"] = retrieved_chunked_reports
+                result_answer["passages"] = retrieved_chunked_reports
 
-                results.append(result)
+                result_answers.append(result_answer)
 
         elif batch_mode == "submit":
             # Format the retrieved chunked reports into context texts
@@ -706,17 +709,17 @@ class GraphRAGPipeline:
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
-            results: list[Question] = self.qa.fetch_and_process_batch(
+            result_answers: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
                 questions=questions,
                 context_texts_list=context_texts_list,
                 batch_ids=batch_ids,
             )
 
             # Preserve intermediate results
-            for result, retrieved_chunked_reports in zip(
-                results, retrieved_chunked_reports_list
+            for result_answer, retrieved_chunked_reports in zip(
+                result_answers, retrieved_chunked_reports_list
             ):
-                result["passages"] = retrieved_chunked_reports
+                result_answer["passages"] = retrieved_chunked_reports
 
         else:
             raise ValueError(
@@ -727,4 +730,4 @@ class GraphRAGPipeline:
         if batch_mode == "submit":
             return None
 
-        return results
+        return result_answers

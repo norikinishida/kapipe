@@ -1,6 +1,6 @@
 from typing import Any, TypeAlias
 
-Answer : TypeAlias = dict[str, Any]
+AnswerItem : TypeAlias = dict[str, Any]
 # Required fields:
 # - answer: str
 # Optional fields:
@@ -82,8 +82,13 @@ Question : TypeAlias = dict[str, Any]
 # Required fields:
 # - question_key: str
 # - question: str
+
+QuestionWithAnswer : TypeAlias = dict[str, Any]
+# Required fields:
+# - question_key: str
+# - question: str
 # Optional fields:
-# - answers: list[Answer]
+# - answers: list[AnswerItem]
 # - output_answer: str
 # - rationale: str
 # - helpfulness_score: float

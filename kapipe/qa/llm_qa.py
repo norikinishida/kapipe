@@ -3,16 +3,17 @@ from __future__ import annotations
 import copy
 import logging
 # import re
+from typing import Any
 
 import torch
 
 from .. import utils
-from ..datatypes import Question
+from ..datatypes import Question, QuestionWithAnswer
 from ..llms import HuggingFaceLLM, OpenAILLM
 from .base import BaseQA
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class LLMQA(BaseQA):
@@ -25,12 +26,12 @@ class LLMQA(BaseQA):
         prompt_template_name_or_path: str = "qa_04_without_context",
         # Optional
         n_contexts: int = -1,
-    ):
-        self.model = model
-        self.prompt_template_name_or_path = prompt_template_name_or_path
-        self.n_contexts = n_contexts
+    ) -> None:
+        self.model: HuggingFaceLLM | OpenAILLM = model
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
+        self.n_contexts: int = n_contexts
 
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name="kapipe.qa.prompt_templates"
         )
@@ -43,7 +44,7 @@ class LLMQA(BaseQA):
         question: Question,
         # Optional: context augmentation
         context_texts: list[str] | None = None
-    ) -> Question:
+    ) -> QuestionWithAnswer:
         """Answer a single question."""
 
         with torch.no_grad():
@@ -52,22 +53,25 @@ class LLMQA(BaseQA):
                 self.model.llm.eval()
 
             # Generate the prompt
-            prompt = self.generate_prompt(
+            prompt: str = self.generate_prompt(
                 question=question,
                 context_texts=context_texts,
             )
 
             # Generate the response
-            generated_text = self.model.generate(prompt)
+            generated_text: str = self.model.generate(prompt)
 
             # Parse the generated response into structured fields
+            answer: str
+            rationale: str
+            helpfulness_score: float
             answer, rationale, helpfulness_score = self.parse(
                 question=question,
                 generated_text=generated_text
             )
 
             # Integrate the structured fields into the document
-            result = copy.deepcopy(question)
+            result: QuestionWithAnswer = copy.deepcopy(question)
             result["output_answer"] = answer
             result["rationale"] = rationale
             result["helpfulness_score"] = helpfulness_score
@@ -89,11 +93,11 @@ class LLMQA(BaseQA):
             if self.n_contexts >= 0:
                 context_texts = context_texts[:self.n_contexts]
 
-            actual_n_contexts = len(context_texts)
+            actual_n_contexts: int = len(context_texts)
 
             # Generate the prompt section for the contexts
             if actual_n_contexts == 0:
-                contexts_prompt = ""
+                contexts_prompt: str = ""
             elif actual_n_contexts == 1:
                 contexts_prompt = context_texts[0].strip()
             else:
@@ -107,10 +111,10 @@ class LLMQA(BaseQA):
             contexts_prompt = ""
 
         # Get the prompt section for the test case (question)
-        test_case_prompt = f"Question: {question['question']}".rstrip()
+        test_case_prompt: str = f"Question: {question['question']}".rstrip()
 
         # Add candidate answers (options) if available
-        candidate_answers = question.get("candidate_answers")
+        candidate_answers: list[str] | None = question.get("candidate_answers")
         if candidate_answers and isinstance(candidate_answers, list):
             test_case_prompt += "\n"
             test_case_prompt += "Options:\n"
@@ -121,7 +125,7 @@ class LLMQA(BaseQA):
         test_case_prompt = test_case_prompt.rstrip()
 
         # Combine all the prompt sections
-        prompt = self.prompt_template.format(
+        prompt: str = self.prompt_template.format(
             contexts_prompt=contexts_prompt,
             test_case_prompt=test_case_prompt
         )
@@ -135,7 +139,7 @@ class LLMQA(BaseQA):
     ) -> tuple[str, str, float]:
         """Parse the generated text into structured fields."""
 
-        question_key = question["question_key"]
+        question_key: str = question["question_key"]
 
         ######
         # Pattern 1: Parse the generated text as string lines
@@ -190,7 +194,7 @@ class LLMQA(BaseQA):
         ######
 
         # Parse the preferred JSON output format
-        output = utils.safe_json_loads(
+        output: dict[str, Any] | None = utils.safe_json_loads(
             generated_text=generated_text,
             fallback=None,
         )
@@ -204,7 +208,7 @@ class LLMQA(BaseQA):
             return generated_text.strip(), "", 0.0
 
         # If any required field is missing, return a fallback response
-        required_keys = {"rationale", "answer", "score"}
+        required_keys: set[str] = {"rationale", "answer", "score"}
         if not required_keys.issubset(output.keys()):
             logger.warning(
                 f"[{question_key}] Missing fields in generated JSON: "
@@ -213,9 +217,9 @@ class LLMQA(BaseQA):
             return generated_text.strip(), "", 0.0
 
         # Extract every required field directly
-        rationale = output["rationale"]
-        answer = output["answer"]
-        score = output["score"]
+        rationale: str = output["rationale"]
+        answer: str = output["answer"]
+        score: int | float = output["score"]
 
         # If any field has an invalid type, return a fallback response
         if not isinstance(rationale, str):
@@ -293,7 +297,7 @@ class LLMQA(BaseQA):
         questions: list[Question],
         batch_ids: list[str],
         context_texts_list: list[list[str] | None] | None = None,
-    ) -> list[Question]:
+    ) -> list[QuestionWithAnswer]:
         """Fetch responses and answer the original questions.
 
         Require the same questions, contexts, order, model settings, prompt
@@ -328,7 +332,7 @@ class LLMQA(BaseQA):
             )
 
         # Process each Batch response using the same procedure as answer()
-        results: list[Question] = []
+        result_answers: list[QuestionWithAnswer] = []
         for question, context_texts, generated_text in zip(
             questions,
             context_texts_list,
@@ -342,18 +346,21 @@ class LLMQA(BaseQA):
             )
 
             # Parse the generated response into structured fields
+            answer: str
+            rationale: str
+            helpfulness_score: float
             answer, rationale, helpfulness_score = self.parse(
                 question=question,
                 generated_text=generated_text,
             )
 
             # Integrate the structured fields into a copied question
-            result = copy.deepcopy(question)
-            result["output_answer"] = answer
-            result["rationale"] = rationale
-            result["helpfulness_score"] = helpfulness_score
-            result["qa_prompt"] = prompt
-            result["qa_generated_text"] = generated_text
-            results.append(result)
+            result_answer: QuestionWithAnswer = copy.deepcopy(question)
+            result_answer["output_answer"] = answer
+            result_answer["rationale"] = rationale
+            result_answer["helpfulness_score"] = helpfulness_score
+            result_answer["qa_prompt"] = prompt
+            result_answer["qa_generated_text"] = generated_text
+            result_answers.append(result_answer)
 
-        return results
+        return result_answers

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kapipe"
-version = "0.5.0"
+version = "0.5.1"
 description = "A research repository for investigating knowledge acquisition pipelines"
 readme = { file = "README.md", content-type = "text/markdown" }
 requires-python = ">=3.10"

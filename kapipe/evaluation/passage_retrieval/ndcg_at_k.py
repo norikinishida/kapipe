@@ -1,23 +1,25 @@
 import math
+from typing import Any
 
 from ... import utils
+from ...datatypes import PassagesForOneExample
 
 
 def ndcg_at_k(
-    pred_path: str | list[dict],
-    gold_path: str | list[dict]
-) -> dict[str, float]:
-    scores = {}
+    pred_path: str | list[PassagesForOneExample],
+    gold_path: str | list[PassagesForOneExample]
+) -> dict[str, Any]:
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_passages_for_questions = utils.read_json(pred_path)
+        pred_passages_for_questions: list[PassagesForOneExample] = utils.read_json(pred_path)
     else:
         pred_passages_for_questions = pred_path
     assert isinstance(pred_passages_for_questions, list)
 
     if isinstance(gold_path, str):
-        gold_passages_for_questions = utils.read_json(gold_path)
+        gold_passages_for_questions: list[PassagesForOneExample] = utils.read_json(gold_path)
     else:
         gold_passages_for_questions = gold_path
     assert isinstance(gold_passages_for_questions, list)
@@ -38,8 +40,8 @@ def ndcg_at_k(
 
 
 def _ndcg_at_k(
-    pred_passages_for_questions: list[dict],
-    gold_passages_for_questions: list[dict]
+    pred_passages_for_questions: list[PassagesForOneExample],
+    gold_passages_for_questions: list[PassagesForOneExample]
 ) -> dict[str, float]:
     scores: dict[str, float] = {}
 
@@ -53,14 +55,14 @@ def _ndcg_at_k(
         pred_passages_for_questions, gold_passages_for_questions
     ):
         # Extract predicted passage keys for the current document
-        pred_passage_keys = [
+        pred_passage_keys: list[str] = [
             p["passage_key"]
             for p in pred_passages_for_question["passages"]
         ]
 
         # Remove duplicate predicted passage keys while preserving order
-        unique_pred_passage_keys = []
-        seen_pred_passage_keys = set()
+        unique_pred_passage_keys: list[str] = []
+        seen_pred_passage_keys: set[str] = set()
         for passage_key in pred_passage_keys:
             if passage_key in seen_pred_passage_keys:
                 continue
@@ -70,26 +72,26 @@ def _ndcg_at_k(
 
         # Extract gold passage keys for the current document
         # and convert to a set for fast lookup.
-        gold_passage_keys = [
+        gold_passage_keys: list[str] | set[str] = [
             p["passage_key"]
             for p in gold_passages_for_question["passages"]
         ]
         gold_passage_keys = set(gold_passage_keys)
 
         # Compute relevance labels for the predicted passages based on the gold passages
-        relevance_labels = [
+        relevance_labels: list[int] = [
             1 if key in gold_passage_keys else 0
             for key in pred_passage_keys
         ]
 
         # Compute nDCG@k for each k in k_list
         for k in k_list:
-            dcg = sum(rel / math.log2(i + 2) for i, rel in enumerate(relevance_labels[:k]))
+            dcg: float = sum(rel / math.log2(i + 2) for i, rel in enumerate(relevance_labels[:k]))
             # ideal_relevance_labels = sorted(relevance_labels, reverse=True)
             # idcg = sum(rel / math.log2(i + 2) for i, rel in enumerate(ideal_relecance_labels[:k]))
-            ideal_relevance_labels = [1] * min(k, len(gold_passage_keys))
-            idcg = sum(rel / math.log2(i + 2) for i, rel in enumerate(ideal_relevance_labels))
-            ndcg = dcg / idcg if idcg > 0 else 0.0
+            ideal_relevance_labels: list[int] = [1] * min(k, len(gold_passage_keys))
+            idcg: float = sum(rel / math.log2(i + 2) for i, rel in enumerate(ideal_relevance_labels))
+            ndcg: float = dcg / idcg if idcg > 0 else 0.0
             ndcg_list[k].append(ndcg)
 
     # Compute the final nDCG@k scores by averaging over all documents for each k

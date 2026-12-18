@@ -234,7 +234,7 @@ prostruct_rag.load_index(
 
 ```python
 # Retrieve proposition subgraphs and answer the questions
-result_questions = prostruct_rag.infer(
+result_answers = prostruct_rag.infer(
     questions=questions,
     top_k=10,
     hop_size=1,
@@ -257,17 +257,17 @@ Passage Retrieval, Graph Retrieval, and pipeline-internal graph verbalization st
 
 ```python
 # Submit requests for inference
-result_questions = prostruct_rag.infer(
+result_answers = prostruct_rag.infer(
     questions=questions,
     top_k=10,
     hop_size=1,
     batch_mode="submit",
     batch_dir="./batches",
 )
-assert result_questions is None
+assert result_answers is None
 
 # Fetch the responses for inference
-result_questions = prostruct_rag.infer(
+result_answers = prostruct_rag.infer(
     questions=questions,
     top_k=10,
     hop_size=1,
@@ -305,7 +305,7 @@ The output preserves the fields returned by the Question Answering component and
 | `edges` | Edges returned by Graph Retrieval |
 | `filtered_edges` | Edges used for graph verbalization after applying time-based filtering |
 
-The pipeline does not save inference output automatically. The caller is responsible for saving `result_questions`.
+The pipeline does not save inference output automatically. The caller is responsible for saving `result_answers`.
 
 ## Example
 

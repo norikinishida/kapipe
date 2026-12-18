@@ -2,34 +2,35 @@ from __future__ import annotations
 
 import logging
 import math
+from typing import Any
 
 import faiss
 import numpy as np
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class ApproximateNearestNeighborSearch:
     """A class for performing approximate nearest-neighbor search using FAISS."""
 
     def __init__(self, metric: str = "l2", gpu_id: int = -1) -> None:
-        self.metric = metric
-        self.gpu_id = gpu_id
+        self.metric: str = metric
+        self.gpu_id: int = gpu_id
 
         # Initialize the ANN index and passage metadata
         self.anns_index: faiss.Index | None = None
-        self.passage_metadatas: list[dict] | None = None
+        self.passage_metadatas: list[dict[str, Any]] | None = None
 
     def make_index(
         self,
         passage_vectors: np.ndarray,
-        passage_metadatas: list[dict] | None = None,
+        passage_metadatas: list[dict[str, Any]] | None = None,
     ) -> None:
         """Build an ANN index from passage vectors."""
 
         # Obtain the vector dimension
-        dim = passage_vectors.shape[1]
+        dim: int = passage_vectors.shape[1]
 
         # Select the FAISS index according to the distance metric
         if self.metric == "inner-product":
@@ -39,8 +40,8 @@ class ApproximateNearestNeighborSearch:
 
         elif self.metric == "hnsw-inner-product":
             # Configure the HNSW graph
-            store_n = 128 # neighbors to store per node
-            ef_search = 128 # search depth
+            store_n: int = 128 # neighbors to store per node
+            ef_search: int = 128 # search depth
             # ef_construction = 200 # construction time search depth
 
             # Build an HNSW index using inner-product similarity
@@ -59,10 +60,10 @@ class ApproximateNearestNeighborSearch:
             logger.info(f"Converting CPU index to GPU index (GPU ID: {self.gpu_id}) ...")
 
             # Initialize GPU resources
-            res = faiss.StandardGpuResources()
+            res: faiss.StandardGpuResources = faiss.StandardGpuResources()
 
             # Configure FP16 storage on the GPU
-            co = faiss.GpuClonerOptions()
+            co: faiss.GpuClonerOptions = faiss.GpuClonerOptions()
             co.useFloat16 = True
 
             # Copy the CPU index to the selected GPU
@@ -73,9 +74,9 @@ class ApproximateNearestNeighborSearch:
             logger.info("Using CPU index mode")
 
         # Add passage vectors in batches to limit memory usage
-        INDEXING_BATCH_SIZE = 1000000
-        n_iterations = math.ceil(len(passage_vectors) / INDEXING_BATCH_SIZE)
-        it = 1
+        INDEXING_BATCH_SIZE: int = 1000000
+        n_iterations: int = math.ceil(len(passage_vectors) / INDEXING_BATCH_SIZE)
+        it: int = 1
         for i in range(0, len(passage_vectors), INDEXING_BATCH_SIZE):
             logger.info(
                 "Iteration [%d/%d]: Indexing %d-%d passage embeddings",
@@ -102,7 +103,7 @@ class ApproximateNearestNeighborSearch:
         batch_size: int = 1024,
     ) -> tuple[
         list[list[int]],
-        list[list[dict]] | None,
+        list[list[dict[str, Any]]] | None,
         list[list[float]],
     ]:
         """Retrieve the top-k passages for each of the query vectors."""
@@ -127,7 +128,7 @@ class ApproximateNearestNeighborSearch:
             )
 
         # Validate that there is at least one indexed passage vector
-        n_passages = self.anns_index.ntotal
+        n_passages: int = self.anns_index.ntotal
         if n_passages == 0:
             raise RuntimeError(
                 "ANN index contains no passage vectors"
@@ -145,11 +146,11 @@ class ApproximateNearestNeighborSearch:
             )
             top_k = n_passages
 
-        n_queries = len(query_vectors)
+        n_queries: int = len(query_vectors)
 
         # Initialize outputs for all queries
         all_indices: list[list[int]] = []
-        all_metadatas: list[list[dict]] | None = (
+        all_metadatas: list[list[dict[str, Any]]] | None = (
             []
             if self.passage_metadatas is not None
             else None
@@ -159,11 +160,13 @@ class ApproximateNearestNeighborSearch:
         # Process query vectors in batches
         for begin_i in range(0, n_queries, batch_size):
             # Select one query batch
-            end_i = min(begin_i + batch_size, n_queries)
-            batch_vectors = query_vectors[begin_i: end_i]
+            end_i: int = min(begin_i + batch_size, n_queries)
+            batch_vectors: np.ndarray = query_vectors[begin_i: end_i]
 
             # Search the top-k passages for each query
             # (batch_size, top_k), (batch_size, top_k)
+            batch_scores: np.ndarray
+            batch_indices: np.ndarray
             batch_scores, batch_indices = self.anns_index.search(batch_vectors, top_k)
 
             # Convert L2 distances to similarity scores
@@ -171,21 +174,21 @@ class ApproximateNearestNeighborSearch:
                 batch_scores = 1.0 / (batch_scores + 1.0)
 
             # Convert NumPy outputs to Python lists
-            batch_indices = batch_indices.tolist()
-            batch_scores = batch_scores.tolist()
+            batch_indices_as_list: list[list[int]] = batch_indices.tolist()
+            batch_scores_as_list: list[list[float]] = batch_scores.tolist()
 
             # Append the current batch outputs
-            all_indices.extend(batch_indices)
-            all_scores.extend(batch_scores)
+            all_indices.extend(batch_indices_as_list)
+            all_scores.extend(batch_scores_as_list)
 
             # Map passage indices to metadata when available
             if self.passage_metadatas is not None:
-                batch_metadatas = [
+                batch_metadatas: list[list[dict[str, Any]]] = [
                     [
                         self.passage_metadatas[i]
                         for i in indices
                     ]
-                    for indices in batch_indices
+                    for indices in batch_indices_as_list
                 ]
 
                 # This branch guarantees that all_metadatas is a list

@@ -10,13 +10,13 @@ from .base import BaseGraphRetriever
 
 
 # XML 1.0 characters that cannot be represented in GraphML
-_INVALID_XML_CHARS_RE = re.compile(
+_INVALID_XML_CHARS_RE: re.Pattern[str] = re.compile(
     "[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd"
     "\U00010000-\U0010ffff]"
 )
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class GraphRetriever(BaseGraphRetriever):
@@ -28,7 +28,7 @@ class GraphRetriever(BaseGraphRetriever):
         use_timestamp: bool = False,
     ) -> None:
 
-        self.use_timestamp = use_timestamp
+        self.use_timestamp: bool = use_timestamp
 
         # Initialize the graph indexes before make_index() is called
         self.graph: nx.DiGraph | None = None
@@ -64,14 +64,14 @@ class GraphRetriever(BaseGraphRetriever):
             )
 
         # Normalize anchor identifiers in the same way as GraphML node IDs
-        normalized_anchor_node_ids = [
+        normalized_anchor_node_ids: list[str] = [
             sanitize_graphml_string(node_id)
             for node_id in anchor_node_ids
         ]
-        anchor_node_id_set = set(normalized_anchor_node_ids)
+        anchor_node_id_set: set[str] = set(normalized_anchor_node_ids)
 
         # Collect nodes reachable from at least one anchor node
-        reachable_node_ids = self.get_reachable_node_ids(
+        reachable_node_ids: set[str] = self.get_reachable_node_ids(
             anchor_node_ids=normalized_anchor_node_ids,
             hop_size=hop_size,
         )
@@ -81,7 +81,7 @@ class GraphRetriever(BaseGraphRetriever):
             return [], []
 
         # Preserve the indexed graph's node order for reproducible results
-        ordered_reachable_node_ids = [
+        ordered_reachable_node_ids: list[str] = [
             node_id
             for node_id in self.graph.nodes
             if node_id in reachable_node_ids
@@ -90,7 +90,7 @@ class GraphRetriever(BaseGraphRetriever):
         # Collect node attributes for every reachable node
         reachable_nodes: dict[str, dict[str, Any]] = {}
         for node_id in ordered_reachable_node_ids:
-            node_attributes = self.graph.nodes[node_id]
+            node_attributes: dict[str, Any] = self.graph.nodes[node_id]
             reachable_nodes[node_id] = {
                 "node_id": node_id,
                 **node_attributes,
@@ -110,9 +110,9 @@ class GraphRetriever(BaseGraphRetriever):
                     continue
 
                 # Read the node and edge attributes required by the result
-                head_attributes = self.graph.nodes[head_id]
-                tail_attributes = self.graph.nodes[tail_id]
-                edge_attributes = self.graph.edges[head_id, tail_id]
+                head_attributes: dict[str, Any] = self.graph.nodes[head_id]
+                tail_attributes: dict[str, Any] = self.graph.nodes[tail_id]
+                edge_attributes: dict[str, Any] = self.graph.edges[head_id, tail_id]
 
                 # Preserve the published nested endpoint representation
                 edge: dict[str, Any] = {
@@ -137,8 +137,8 @@ class GraphRetriever(BaseGraphRetriever):
                 internal_edges[(head_id, tail_id)] = edge
 
         # Convert the collected mappings into result lists
-        reachable_node_list = list(reachable_nodes.values())
-        internal_edge_list = list(internal_edges.values())
+        reachable_node_list: list[dict[str, Any]] = list(reachable_nodes.values())
+        internal_edge_list: list[dict[str, Any]] = list(internal_edges.values())
 
         # Reorder the results only when timestamps are enabled
         if self.use_timestamp:
@@ -184,7 +184,7 @@ class GraphRetriever(BaseGraphRetriever):
                 continue
 
             # Retrieve shortest paths up to the requested hop size
-            paths = nx.single_source_shortest_path(
+            paths: dict[str, list[str]] = nx.single_source_shortest_path(
                 self.undirected_graph,
                 anchor_node_id,
                 cutoff=hop_size,
@@ -203,24 +203,24 @@ class GraphRetriever(BaseGraphRetriever):
         """Reorder timestamped nodes and their internal edges."""
 
         # Create a mapping from each node identifier to its node record
-        node_id_to_node = {
+        node_id_to_node: dict[str, dict[str, Any]] = {
             node["node_id"]: node
             for node in nodes
         }
 
         # Reconstruct the retrieved directed graph from the edge records
-        graph = nx.DiGraph()
+        graph: nx.DiGraph = nx.DiGraph()
         graph.add_nodes_from(node_id_to_node.keys())
         for edge in edges:
-            head_id = edge["head"]["node_id"]
-            tail_id = edge["tail"]["node_id"]
+            head_id: str = edge["head"]["node_id"]
+            tail_id: str = edge["tail"]["node_id"]
             graph.add_edge(head_id, tail_id)
 
         # Store fixed timestamp and successor information for every node
         node_id_to_base_information: dict[str, dict[str, Any]] = {}
         for node_id in graph.nodes():
-            timestamp = node_id_to_node[node_id]["timestamp"]
-            tail_ids = list(graph.successors(node_id))
+            timestamp: str = node_id_to_node[node_id]["timestamp"]
+            tail_ids: list[str] = list(graph.successors(node_id))
             node_id_to_base_information[node_id] = {
                 "timestamp": timestamp,
                 "tail_count": len(tail_ids),
@@ -228,7 +228,7 @@ class GraphRetriever(BaseGraphRetriever):
             }
 
         # Build the initial order by timestamp, successor count, and node ID
-        sorted_node_ids = sorted(
+        sorted_node_ids: list[str] = sorted(
             graph.nodes(),
             key=lambda node_id: (
                 node_id_to_base_information[node_id]["timestamp"],
@@ -239,7 +239,7 @@ class GraphRetriever(BaseGraphRetriever):
 
         # Refine the order using successor positions as in the published code
         for _ in range(3):
-            node_id_to_index = {
+            node_id_to_index: dict[str, int] = {
                 node_id: node_index
                 for node_index, node_id in enumerate(sorted_node_ids)
             }
@@ -248,7 +248,7 @@ class GraphRetriever(BaseGraphRetriever):
             node_id_to_tail_index_sum: dict[str, float | int] = {}
             for node_id in sorted_node_ids:
                 tail_ids = node_id_to_base_information[node_id]["tail_ids"]
-                tail_indices = [
+                tail_indices: list[int] = [
                     node_id_to_index[tail_id]
                     for tail_id in tail_ids
                     if tail_id in node_id_to_index
@@ -271,17 +271,17 @@ class GraphRetriever(BaseGraphRetriever):
             )
 
         # Apply the final order to the node records
-        ordered_nodes = [
+        ordered_nodes: list[dict[str, Any]] = [
             node_id_to_node[node_id]
             for node_id in sorted_node_ids
         ]
 
         # Apply the corresponding endpoint order to the edge records
-        node_id_to_position = {
+        node_id_to_position: dict[str, int] = {
             node_id: node_index
             for node_index, node_id in enumerate(sorted_node_ids)
         }
-        ordered_edges = sorted(
+        ordered_edges: list[dict[str, Any]] = sorted(
             edges,
             key=lambda edge: (
                 node_id_to_position[edge["head"]["node_id"]],
@@ -299,16 +299,16 @@ class GraphRetriever(BaseGraphRetriever):
         """Replace edge endpoint records with node-list indices."""
 
         # Create a mapping from each node identifier to its final list index
-        node_id_to_index = {
+        node_id_to_index: dict[str, int] = {
             node["node_id"]: node_index
             for node_index, node in enumerate(nodes)
         }
 
         # Replace redundant endpoint records with references to the node list
         for edge_index in range(len(edges)):
-            edge = edges[edge_index]
-            head_id = edge["head"]["node_id"]
-            tail_id = edge["tail"]["node_id"]
+            edge: dict[str, Any] = edges[edge_index]
+            head_id: str = edge["head"]["node_id"]
+            tail_id: str = edge["tail"]["node_id"]
             edge["head"] = node_id_to_index[head_id]
             edge["tail"] = node_id_to_index[tail_id]
             edges[edge_index] = edge

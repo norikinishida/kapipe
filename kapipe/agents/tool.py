@@ -37,11 +37,11 @@ class Tool:
             raise TypeError("function must be callable.")
 
         # Store the tool specification
-        self.name = name
-        self.description = description
-        self.input_schema = input_schema
-        self.output_schema = output_schema
-        self.function = function
+        self.name: str = name
+        self.description: str = description
+        self.input_schema: dict[str, Any] = input_schema
+        self.output_schema: dict[str, Any] = output_schema
+        self.function: Callable[[Any], Any] = function
 
     def run(
         self,

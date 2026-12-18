@@ -54,7 +54,7 @@ def main(args):
 
     # Evaluation
     do_evaluation = args.do_evaluation
-    gold_questions_path = args.gold_answers
+    gold_answers_path = args.gold_answers
     gold_passages_path = args.gold_passages
 
     ##################
@@ -165,7 +165,7 @@ def main(args):
     )
 
     # Apply the tool-calling agent to the questions
-    result_questions = []
+    result_answers = []
 
     # Initialize a human-readable trace file for this inference run
     output_trace_path: str = os.path.join(
@@ -176,7 +176,7 @@ def main(args):
         pass
 
     # Apply the tool-calling agent to the question
-    result_questions = []
+    result_answers = []
     for question in tqdm(questions):
         # Run the agent
         trajectory: AgentTrajectory = agent.infer(
@@ -204,14 +204,14 @@ def main(args):
             retrieved_passages.extend(agent_step.tool_output["passages"])
 
         # Build a compatible prediction record
-        result_question = {
+        result_answer = {
             "question_key": question["question_key"],
             "question": question["question"],
             "output_answer": trajectory.final_answer,
             "passages": retrieved_passages,
             "agent_trajectory": asdict(trajectory),
         }
-        result_questions.append(result_question)
+        result_answers.append(result_answer)
 
         # Append the completed trajectory to the human-readable trace file
         write_agent_trace(
@@ -221,12 +221,12 @@ def main(args):
         )
 
     # Save the results
-    output_questions_path = os.path.join(
+    output_answers_path = os.path.join(
         base_output_path,
         f"{base_filename}.pred.json" ,
     )
-    utils.write_json(output_questions_path, result_questions)
-    logging.info(f"Saved the prediction results to {output_questions_path}")
+    utils.write_json(output_answers_path, result_answers)
+    logging.info(f"Saved the prediction results to {output_answers_path}")
 
     ##################
     # Evaluation
@@ -234,31 +234,31 @@ def main(args):
 
     if do_evaluation:
         # Validate that gold answers and passages are provided
-        if gold_questions_path is None:
+        if gold_answers_path is None:
             raise ValueError("--gold_answers is required when --do_evaluation is set")
         if gold_passages_path is None:
             raise ValueError("--gold_passages is required when --do_evaluation is set")
 
         # Evaluate the prediction results
         qa_scores = evaluation.qa.accuracy(
-            pred_path=output_questions_path,
-            gold_path=gold_questions_path,
+            pred_path=output_answers_path,
+            gold_path=gold_answers_path,
             exact_match=False,
         ) | evaluation.qa.token_level_f1(
-            pred_path=output_questions_path,
-            gold_path=gold_questions_path
+            pred_path=output_answers_path,
+            gold_path=gold_answers_path
         ) | evaluation.qa.recall(
-            pred_path=output_questions_path,
-            gold_path=gold_questions_path,
+            pred_path=output_answers_path,
+            gold_path=gold_answers_path,
             exact_match=False,
         )
         ret_scores = evaluation.passage_retrieval.precision_recall_at_k(
-            pred_path=output_questions_path,
+            pred_path=output_answers_path,
             gold_path=gold_passages_path,
         )
         ret_scores.update(
             evaluation.passage_retrieval.ndcg_at_k(
-                pred_path=output_questions_path,
+                pred_path=output_answers_path,
                 gold_path=gold_passages_path,
             )
         )

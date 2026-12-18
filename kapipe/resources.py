@@ -3,11 +3,12 @@ from __future__ import annotations
 import os
 
 from huggingface_hub import hf_hub_download, snapshot_download
+from pyhocon import ConfigTree
 
 from . import utils
 
 
-RESOURCE_REPO_ID = "norikinishida/kapipe-resources"
+RESOURCE_REPO_ID: str = "norikinishida/kapipe-resources"
 
 
 def resolve_snapshot_path(
@@ -18,30 +19,30 @@ def resolve_snapshot_path(
     """Download and resolve a public resource identifier."""
 
     # Define the local directory shared by the resource configuration and snapshots
-    download_dir = os.path.join(
+    download_dir: str = os.path.join(
         os.path.expanduser("~"),
         ".kapipe",
         "download",
     )
 
     # Download the latest resource configuration
-    resource_config_path = hf_hub_download(
+    resource_config_path: str = hf_hub_download(
         repo_id=RESOURCE_REPO_ID,
         filename="config",
         local_dir=download_dir,
     )
 
     # Load the complete resource configuration
-    root_config = utils.get_hocon_config(
+    root_config: ConfigTree = utils.get_hocon_config(
         config_path=resource_config_path
     )
-    resource_config = root_config[component_name][method_name][identifier]
+    resource_config: ConfigTree = root_config[component_name][method_name][identifier]
 
     # Resolve the local snapshot path
     snapshot_path: str = resource_config["snapshot"]
 
     # Convert the local snapshot path to its repository-relative path
-    remote_snapshot_path = os.path.relpath(
+    remote_snapshot_path: str = os.path.relpath(
         snapshot_path,
         download_dir,
     )

@@ -10,10 +10,10 @@ from .base import BasePassageGraphConstructor
 
 
 # GraphML-compatible scalar attribute types
-_GRAPHML_ALLOWED_TYPES = (str, int, float, bool)
+_GRAPHML_ALLOWED_TYPES: tuple[type, ...] = (str, int, float, bool)
 
 # XML 1.0 characters that cannot be represented in GraphML
-_INVALID_XML_CHARS_RE = re.compile(
+_INVALID_XML_CHARS_RE: re.Pattern[str] = re.compile(
     "[^\u0009\u000a\u000d\u0020-\ud7ff\ue000-\ufffd"
     "\U00010000-\U0010ffff]"
 )
@@ -30,12 +30,12 @@ class PassageGraphConstructor(BasePassageGraphConstructor):
         """Construct a directed passage graph from passages and relation triples."""
 
         # Initialize a directed graph that keeps at most one edge per node pair
-        graph = nx.DiGraph()
+        graph: nx.DiGraph = nx.DiGraph()
 
         # Add all passage nodes before processing relation triples
         for passage in passages:
             # Read and sanitize the required passage identifier
-            node_id = sanitize_graphml_string(passage["passage_key"])
+            node_id: str = sanitize_graphml_string(passage["passage_key"])
 
             # Keep only attributes that GraphML can represent
             graph.add_node(
@@ -46,14 +46,14 @@ class PassageGraphConstructor(BasePassageGraphConstructor):
         # Add relation edges in input order
         for triple in triples:
             # Read the passages, relation, and explanation stored in the triple
-            head_passage = triple["head"]
-            tail_passage = triple["tail"]
-            relation = triple["relation"]
-            explanation = triple.get("explanation")
+            head_passage: Passage = triple["head"]
+            tail_passage: Passage = triple["tail"]
+            relation: str = triple["relation"]
+            explanation: str | None = triple.get("explanation")
 
             # Read and sanitize the required passage identifiers
-            head_id = sanitize_graphml_string(head_passage["passage_key"])
-            tail_id = sanitize_graphml_string(tail_passage["passage_key"])
+            head_id: str = sanitize_graphml_string(head_passage["passage_key"])
+            tail_id: str = sanitize_graphml_string(tail_passage["passage_key"])
 
             # Add a head passage that was not present in the input passage list
             if head_id not in graph:
@@ -101,11 +101,11 @@ def sanitize_graphml_string(value: str) -> str:
 
 def sanitize_graphml_attributes(
     attributes: dict[str, Any],
-) -> dict[str, Any]:
+) -> dict[str, str | int | float | bool]:
     """Keep and sanitize attributes that GraphML can represent."""
 
     # Initialize the GraphML-compatible attribute mapping
-    sanitized_attributes: dict[str, Any] = {}
+    sanitized_attributes: dict[str, str | int | float | bool] = {}
 
     # Inspect every source attribute independently
     for key, value in attributes.items():

@@ -1,75 +1,75 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import AnswerItem, QuestionWithAnswer
 
 
-def accuracy(pred_path, gold_path, exact_match=False):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Question]
-    gold_path : str | list[Question]
-    exact_match : bool
-        by default False
-
-    Returns
-    -------
-    dict[str, Any]
-    """
-    scores = {}
+def accuracy(
+    pred_path: str | list[QuestionWithAnswer],
+    gold_path: str | list[QuestionWithAnswer],
+    exact_match: bool = False
+) -> dict[str, Any]:
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_questions = utils.read_json(pred_path)
+        pred_answers: list[QuestionWithAnswer] = utils.read_json(pred_path)
     else:
-        pred_questions = pred_path
-    assert isinstance(pred_questions, list)
+        pred_answers = pred_path
+    assert isinstance(pred_answers, list)
 
     if isinstance(gold_path, str):
-        gold_questions = utils.read_json(gold_path)
+        gold_answers: list[QuestionWithAnswer] = utils.read_json(gold_path)
     else:
-        gold_questions = gold_path
-    assert isinstance(gold_questions, list)
+        gold_answers = gold_path
+    assert isinstance(gold_answers, list)
 
     # Check
-    assert len(pred_questions) == len(gold_questions)
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
-        assert pred_question["question_key"] == gold_question["question_key"]
+    assert len(pred_answers) == len(gold_answers)
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
+        assert pred_answer["question_key"] == gold_answer["question_key"]
 
     # Evaluate
     scores["accuracy"] = _accuracy(
-        pred_questions=pred_questions,
-        gold_questions=gold_questions,
+        pred_answers=pred_answers,
+        gold_answers=gold_answers,
         exact_match=exact_match
     )
     return scores
 
     
-def _accuracy(pred_questions, gold_questions, exact_match):
-    scores = {}
+def _accuracy(
+    pred_answers: list[QuestionWithAnswer],
+    gold_answers: list[QuestionWithAnswer],
+    exact_match: bool
+) -> dict[str, int | float]:
+    scores: dict[str, int | float] = {}
 
     # Initialize accumulators
-    total_count = 0
-    total_count_correct = 0
+    total_count: int | float = 0
+    total_count_correct: int | float = 0
 
-    for pred_question, gold_question in zip(pred_questions, gold_questions):
+    for pred_answer, gold_answer in zip(pred_answers, gold_answers):
         # Normalize the predicted answer
-        pred_ans_str = pred_question["output_answer"].lower()
+        pred_answer_str: str = pred_answer["output_answer"].lower()
 
         # Count one question (= one gold answer)
         total_count += 1
 
         # Match against each gold-answer synonym
-        for gold_ans in gold_question["answers"]:
+        gold_answer_items: list[AnswerItem] = gold_answer["answers"]
+        for gold_answer_item in gold_answer_items:
 
             # Normalize the gold-answer synonym
-            gold_ans_str = gold_ans["answer"].lower()
+            gold_answer_str: str = gold_answer_item["answer"].lower()
 
             # Compute an exact-match/paratial-match score
             if exact_match:
-                if pred_ans_str == gold_ans_str:
+                if pred_answer_str == gold_answer_str:
                     total_count_correct += 1
                     break
             else:
-                if pred_ans_str in gold_ans_str or gold_ans_str in pred_ans_str:
+                if pred_answer_str in gold_answer_str or gold_answer_str in pred_answer_str:
                     total_count_correct += 1
                     break
         

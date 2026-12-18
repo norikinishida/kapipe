@@ -58,7 +58,7 @@ def main(args: argparse.Namespace) -> None:
 
     # Evaluation
     do_evaluation: bool = args.do_evaluation
-    gold_questions_path: str | None = args.gold_answers
+    gold_answers_path: str | None = args.gold_answers
     gold_passages_path: str | None = args.gold_passages
 
     # External Index
@@ -225,7 +225,7 @@ def main(args: argparse.Namespace) -> None:
             rag.load_index(index_dir=index_dir)
 
         # Run all inference components for every question
-        result_questions: list[dict[str, Any]] | None = rag.infer(
+        result_answers: list[dict[str, Any]] | None = rag.infer(
             # Input
             questions=questions,
             # Component-specific arguments
@@ -238,12 +238,12 @@ def main(args: argparse.Namespace) -> None:
         if batch_mode != "submit":
 
             # Save the results
-            output_questions_path: str = os.path.join(
+            output_answers_path: str = os.path.join(
                 base_output_path,
                 f"{base_filename}.pred.json",
             )
-            utils.write_json(output_questions_path, result_questions)
-            logging.info(f"Saved inference results to {output_questions_path}")
+            utils.write_json(output_answers_path, result_answers)
+            logging.info(f"Saved inference results to {output_answers_path}")
 
             # Save the prompts, raw responses, parsed answers, and optional gold answers
             output_prompt_and_responses_path: str = os.path.join(
@@ -256,28 +256,28 @@ def main(args: argparse.Namespace) -> None:
                 encoding="utf-8",
             ) as fout:
                 # Write one human-readable block for each question
-                for result_question in result_questions:
+                for result_answer in result_answers:
                     fout.write("=" * 80 + "\n\n")
 
                     fout.write("QUESTION KEY:\n")
-                    fout.write(result_question["question_key"] + "\n\n")
+                    fout.write(result_answer["question_key"] + "\n\n")
 
                     fout.write("PROMPT:\n")
-                    fout.write(result_question["qa_prompt"].rstrip() + "\n\n")
+                    fout.write(result_answer["qa_prompt"].rstrip() + "\n\n")
 
                     fout.write("GENERATED TEXT:\n")
                     fout.write(
-                        result_question["qa_generated_text"].rstrip() + "\n\n"
+                        result_answer["qa_generated_text"].rstrip() + "\n\n"
                     )
 
                     fout.write("PARSED ANSWER:\n")
-                    fout.write(result_question["output_answer"].rstrip() + "\n\n")
+                    fout.write(result_answer["output_answer"].rstrip() + "\n\n")
 
                     # Write gold answers only when they are included in the input question
-                    if "answers" in result_question:
+                    if "answers" in result_answer:
                         fout.write("GOLD ANSWERS:\n")
-                        for answer in result_question["answers"]:
-                            fout.write(f"- {answer['answer']}\n")
+                        for answer_item in result_answer["answers"]:
+                            fout.write(f"- {answer_item['answer']}\n")
                         fout.write("\n")
 
             logging.info(
@@ -292,32 +292,32 @@ def main(args: argparse.Namespace) -> None:
             if do_evaluation:
                 # Evaluate the prediction results
                 qa_scores: dict[str, Any] = evaluation.qa.accuracy(
-                    pred_path=output_questions_path,
-                    gold_path=gold_questions_path,
+                    pred_path=output_answers_path,
+                    gold_path=gold_answers_path,
                     exact_match=False,
                 )
                 qa_scores.update(
                     evaluation.qa.token_level_f1(
-                        pred_path=output_questions_path,
-                        gold_path=gold_questions_path,
+                        pred_path=output_answers_path,
+                        gold_path=gold_answers_path,
                     )
                 )
                 qa_scores.update(
                     evaluation.qa.recall(
-                        pred_path=output_questions_path,
-                        gold_path=gold_questions_path,
+                        pred_path=output_answers_path,
+                        gold_path=gold_answers_path,
                         exact_match=False,
                     )
                 )
                 ret_scores: dict[str, Any] = (
                     evaluation.passage_retrieval.precision_recall_at_k(
-                        pred_path=output_questions_path,
+                        pred_path=output_answers_path,
                         gold_path=gold_passages_path,
                     )
                 )
                 ret_scores.update(
                     evaluation.passage_retrieval.ndcg_at_k(
-                        pred_path=output_questions_path,
+                        pred_path=output_answers_path,
                         gold_path=gold_passages_path,
                     )
                 )

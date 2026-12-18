@@ -14,13 +14,16 @@ from .. import utils
 from ..datatypes import (
     Document,
     Triple,
+    EntityPage,
+    Mention,
+    Entity,
 )
 from ..llms import HuggingFaceLLM, OpenAILLM
 from ..resources import resolve_snapshot_path
 from .base import BaseDocRE
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class LLMDocRE(BaseDocRE):
@@ -34,14 +37,14 @@ class LLMDocRE(BaseDocRE):
     ) -> "LLMDocRE":
 
         # Resolve the public identifier to the corresponding local snapshot
-        snapshot_path = resolve_snapshot_path(
+        snapshot_path: str = resolve_snapshot_path(
             component_name="docre",
             method_name="llm_docre",
             identifier=identifier,
         )
 
         # Load the extractor from the resolved snapshot
-        extractor = cls.from_snapshot(
+        extractor: LLMDocRE = cls.from_snapshot(
             model=model,
             snapshot_path=snapshot_path,
         )
@@ -59,11 +62,11 @@ class LLMDocRE(BaseDocRE):
     ) -> "LLMDocRE":
 
         # Define the default paths for the resources in the snapshot
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/relations.vocab.txt"
-        meta_info_path = snapshot_path + "/rel_meta_info.json"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
-        demonstration_documents_path = (
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/relations.vocab.txt"
+        meta_info_path: str = snapshot_path + "/rel_meta_info.json"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
+        demonstration_documents_path: str = (
             snapshot_path + "/demonstration_documents.json"
         )
 
@@ -76,12 +79,12 @@ class LLMDocRE(BaseDocRE):
             demonstration_documents_path = None
 
         # Load the component configuration
-        component_config = utils.read_json(component_config_path)
+        component_config: dict[str, Any] = utils.read_json(component_config_path)
         logger.info(f"Loaded component configuration from {component_config_path}")
         logger.info(utils.pretty_format_dict(component_config))
 
         # Initialize the extractor from explicit snapshot resources
-        extractor = cls(
+        extractor: LLMDocRE = cls(
             # External
             model=model,
             # Internal
@@ -116,24 +119,24 @@ class LLMDocRE(BaseDocRE):
         demonstration_documents: list[Document] | str | None = None,
         # Optional
         **unused_kwargs: object,
-    ):
+    ) -> None:
         logger.info("########## LLMDocRE Initialization Starts ##########")
 
-        self.model = model
-        self.prompt_template_name_or_path = prompt_template_name_or_path
-        self.knowledge_base_name = knowledge_base_name
-        self.mention_style = mention_style
-        self.with_span_annotation = with_span_annotation
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
+        self.model: HuggingFaceLLM | OpenAILLM = model
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
+        self.knowledge_base_name: str = knowledge_base_name
+        self.mention_style: str = mention_style
+        self.with_span_annotation: bool = with_span_annotation
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
 
         # Load the relation vocabulary
         if isinstance(vocab_relation, str):
-            vocab_path = vocab_relation
+            vocab_path: str = vocab_relation
             vocab_relation = utils.read_vocab(vocab_path)
             logger.info(f"Loaded relation type vocabulary from {vocab_path}")
-        self.vocab_relation = vocab_relation
-        self.ivocab_relation = {
+        self.vocab_relation: dict[str, int] = vocab_relation
+        self.ivocab_relation: dict[int, str] = {
             relation_id: relation
             for relation, relation_id in self.vocab_relation.items()
         }
@@ -141,10 +144,10 @@ class LLMDocRE(BaseDocRE):
         # Load human-readable relation names and definitions. These values
         # are inserted into prompts and used to normalize generated labels.
         if isinstance(rel_meta_info, str):
-            meta_path = rel_meta_info
+            meta_path: str = rel_meta_info
             rel_meta_info = utils.read_json(meta_path)
             logger.info(f"Loaded relation meta-information from {meta_path}")
-        self.rel_meta_info = rel_meta_info
+        self.rel_meta_info: dict[str, dict[str, str]] = rel_meta_info
 
         # Validate that the entity dictionary path is provided 
         # when using canonical entity names.
@@ -156,7 +159,7 @@ class LLMDocRE(BaseDocRE):
         # Load the entity dictionary only when it is provided
         if entity_dict_path is not None:
             logger.info(f"Loading entity dictionary from {entity_dict_path}")
-            self.entity_dict = {
+            self.entity_dict: dict[str, EntityPage] | None = {
                 epage["entity_id"]: epage
                 for epage in utils.read_json(entity_dict_path)
             }
@@ -170,7 +173,7 @@ class LLMDocRE(BaseDocRE):
 
         # Load the demonstration documents
         if isinstance(demonstration_documents, str):
-            demonstration_documents_path = demonstration_documents
+            demonstration_documents_path: str = demonstration_documents
             demonstration_documents = utils.read_json(demonstration_documents_path)
             logger.info(
                 f"Loaded {len(demonstration_documents)} demonstration documents "
@@ -189,7 +192,7 @@ class LLMDocRE(BaseDocRE):
         ]
 
         # Load the prompt template
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name="kapipe.docre.prompt_templates",
         )
@@ -210,25 +213,25 @@ class LLMDocRE(BaseDocRE):
             )
 
         # Set the prompt section for knowledge base name
-        self.knowledge_base_name_prompt = self.knowledge_base_name
+        self.knowledge_base_name_prompt: str = self.knowledge_base_name
 
         # Generate the prompt section for relation labels
-        self.relations_prompt = ""
+        self.relations_prompt: str = ""
         for relation in self.vocab_relation.keys():
-            pretty_name = self.rel_meta_info[relation]["Pretty Name"]
-            definition = self.rel_meta_info[relation]["Definition"]
+            pretty_name: str = self.rel_meta_info[relation]["Pretty Name"]
+            definition: str = self.rel_meta_info[relation]["Definition"]
             self.relations_prompt += f"- {pretty_name}: {definition}\n"
         self.relations_prompt = self.relations_prompt.rstrip()
 
         # Generate the prompt section for demonstrations
-        self.demonstrations_prompt = self.generate_demonstrations_prompt()
+        self.demonstrations_prompt: str = self.generate_demonstrations_prompt()
 
         # Create relation label mapping (normalized pretty name -> canonical name)
         # e.g., "chemical-induce-disease" -> "CID"
-        self.normalized_to_canonical = {}
+        self.normalized_to_canonical: dict[str, str] = {}
         for rel in self.vocab_relation.keys():
             pretty_name = self.rel_meta_info[rel]["Pretty Name"]
-            normalized_pretty_name = pretty_name.lower()
+            normalized_pretty_name: str = pretty_name.lower()
             self.normalized_to_canonical[normalized_pretty_name] = rel
 
         logger.info("########## LLMDocRE Initialization Ends ##########")
@@ -236,11 +239,11 @@ class LLMDocRE(BaseDocRE):
     def save(self, snapshot_path: str) -> None:
         """Save the configuration, relation vocabulary, relation meta-information, entity dictionary, and demonstration pool to a specified snapshot path."""
 
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/relations.vocab.txt"
-        meta_info_path = snapshot_path + "/rel_meta_info.json"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
-        demonstration_documents_path = (
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/relations.vocab.txt"
+        meta_info_path: str = snapshot_path + "/rel_meta_info.json"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
+        demonstration_documents_path: str = (
             snapshot_path + "/demonstration_documents.json"
         )
 
@@ -268,7 +271,7 @@ class LLMDocRE(BaseDocRE):
 
         # Skip relation extraction if there are 1 or fewer entities
         if len(document["entities"]) <= 1:
-            result_document = copy.deepcopy(document)
+            result_document: Document = copy.deepcopy(document)
             result_document["relations"] = []
             result_document["docre_prompt"] = ""
             result_document["docre_generated_text"] = ""
@@ -280,12 +283,12 @@ class LLMDocRE(BaseDocRE):
                 self.model.llm.eval()
 
             # Generate the prompt
-            prompt = self.generate_prompt(
+            prompt: str = self.generate_prompt(
                 document=document,
             )
   
             # Generate a reponse
-            generated_text = self.model.generate(prompt)
+            generated_text: str = self.model.generate(prompt)
 
             # Parse the generated text into triples
             triples: list[Triple] = self.parse(
@@ -308,12 +311,12 @@ class LLMDocRE(BaseDocRE):
         """Generate the prompt for a given document and demonstration documents."""
 
         # Generate the prompt section for the test case
-        test_case_prompt = self.generate_test_case_prompt(
+        test_case_prompt: str = self.generate_test_case_prompt(
             document=document,
         )
 
         # Combine all the prompt sections
-        prompt = self.prompt_template.format(
+        prompt: str = self.prompt_template.format(
             knowledge_base_name_prompt=self.knowledge_base_name_prompt,
             relations_prompt=self.relations_prompt,
             demonstrations_prompt=self.demonstrations_prompt,
@@ -325,8 +328,8 @@ class LLMDocRE(BaseDocRE):
     def generate_demonstrations_prompt(self) -> str:
         """Generate the prompt for the demonstration documents."""
 
-        prompt = ""
-        n_demos = len(self.demonstration_documents)
+        prompt: str = ""
+        n_demos: int = len(self.demonstration_documents)
 
         for demo_i, demo_doc in enumerate(self.demonstration_documents):
             # Example ID
@@ -351,7 +354,7 @@ class LLMDocRE(BaseDocRE):
         """Generate the prompt for the test case."""
 
         # Input
-        prompt = ""
+        prompt: str = ""
         prompt += "Input Text:\n"
         prompt += f"{self.generate_input_text_prompt(document=document)}\n"
         prompt += "Entities:\n"
@@ -362,34 +365,36 @@ class LLMDocRE(BaseDocRE):
     def generate_input_text_prompt(self, document: Document) -> str:
         """Generate the prompt for the input text."""
 
-        prompt = " ".join(document["sentences"]) + "\n"
+        prompt: str = " ".join(document["sentences"]) + "\n"
 
         return prompt.rstrip()
 
     def generate_input_entities_prompt(self, document: Document) -> str:
         """Generate the prompt for the input entities."""
 
-        prompt = ""
+        prompt: str = ""
 
-        words = " ".join(document["sentences"]).split()
+        words: list[str] = " ".join(document["sentences"]).split()
 
-        mentions = document["mentions"]
-        entities = document["entities"]
+        mentions: list[Mention] = document["mentions"]
+        entities: list[Entity] = document["entities"]
 
         for e_i, entity in enumerate(entities):
-            entity_id = entity["entity_id"]
-            entity_type = entity["entity_type"]
+            entity_id: str = entity["entity_id"]
+            entity_type: str = entity["entity_type"]
 
             if self.mention_style == "all_mentions":
                 # Get mention names
-                mention_indices = entity["mention_indices"]
-                names = []
+                mention_indices: list[int] = entity["mention_indices"]
+                names: list[str] = []
                 for m_i in mention_indices:
                     # Get mention name
-                    mention = mentions[m_i]
+                    mention: Mention = mentions[m_i]
                     if not self.with_span_annotation:
-                        name = mention["name"]
+                        name: str = mention["name"]
                     else:
+                        begin_i: int
+                        end_i: int
                         begin_i, end_i = mention["span"]
                         name = " ".join(words[begin_i: end_i + 1])
 
@@ -418,7 +423,7 @@ class LLMDocRE(BaseDocRE):
 
             elif self.mention_style == "canonical_name":
                 # Get entity canonical name
-                epage = self.entity_dict[entity_id]
+                epage: EntityPage = self.entity_dict[entity_id]
                 name = epage["canonical_name"]
 
                 # Add the entity to prompt
@@ -435,10 +440,10 @@ class LLMDocRE(BaseDocRE):
         # Convert the gold relations into JSON records
         records: list[dict[str, str]] = []
         for triple in document["relations"]:
-            head_idx = triple["arg1"]
-            tail_idx = triple["arg2"]
-            rel = triple["relation"]
-            pretty_name = self.rel_meta_info[rel]["Pretty Name"]
+            head_idx: int = triple["arg1"]
+            tail_idx: int = triple["arg2"]
+            rel: str = triple["relation"]
+            pretty_name: str = self.rel_meta_info[rel]["Pretty Name"]
             records.append({
                 "head": f"Entity{head_idx}",
                 "relation": pretty_name,
@@ -451,15 +456,15 @@ class LLMDocRE(BaseDocRE):
     def parse(self, document: Document, generated_text: str) -> list[Triple]:
         """Parse the generated text into triples."""
 
-        doc_key = document["doc_key"]
+        doc_key: str = document["doc_key"]
 
         # Get mapping from entity ID to entity index
-        entity_id_to_index = {}
+        entity_id_to_index: dict[str, int] = {}
         for e_i, e in enumerate(document["entities"]):
             entity_id_to_index[f"Entity{e_i}"] = e_i
 
         # Parse the generated response as a JSON array
-        records = utils.safe_json_loads(
+        records: list[dict[str, Any]] = utils.safe_json_loads(
             generated_text=generated_text,
             fallback=[],
             list_type=True,
@@ -478,7 +483,7 @@ class LLMDocRE(BaseDocRE):
                 continue
 
             # Skip records that do not contain all required keys
-            required_keys = {"head", "relation", "tail"}
+            required_keys: set[str] = {"head", "relation", "tail"}
             if not required_keys.issubset(record.keys()):
                 logger.warning(
                     "[%s] Skipped a relation with missing fields: %s",
@@ -488,7 +493,7 @@ class LLMDocRE(BaseDocRE):
                 continue
 
             # Skip records with a non-string head entity ID
-            head_id = record["head"]
+            head_id: str = record["head"]
             if not isinstance(head_id, str):
                 logger.warning(
                     "[%s] Skipped a relation with a non-string head: %s",
@@ -499,7 +504,7 @@ class LLMDocRE(BaseDocRE):
             head_id = head_id.strip()
 
             # Skip records with a non-string relation label
-            relation = record["relation"]
+            relation: str = record["relation"]
             if not isinstance(relation, str):
                 logger.warning(
                     "[%s] Skipped a relation with a non-string label: %s",
@@ -510,7 +515,7 @@ class LLMDocRE(BaseDocRE):
             relation = relation.strip()
 
             # Skip records with a non-string tail entity ID
-            tail_id = record["tail"]
+            tail_id: str = record["tail"]
             if not isinstance(tail_id, str):
                 logger.warning(
                     "[%s] Skipped a relation with a non-string tail: %s",
@@ -532,7 +537,7 @@ class LLMDocRE(BaseDocRE):
                 continue
 
             # Check whether the normalized relation label can be found in the possible set
-            normalized_relation = relation.lower()
+            normalized_relation: str = relation.lower()
             if normalized_relation not in self.normalized_to_canonical:
                 logger.info(
                     f"[{doc_key}] A generated record contains invalid relation: "
@@ -542,17 +547,17 @@ class LLMDocRE(BaseDocRE):
                 # continue
 
             # Transform the normalized relation to canonical label
-            canonical_relation = self.normalized_to_canonical.get(
+            canonical_relation: str = self.normalized_to_canonical.get(
                 normalized_relation,
                 relation
             )
 
             # Get entity index
-            head_idx = entity_id_to_index[head_id]
-            tail_idx = entity_id_to_index[tail_id]
+            head_idx: int = entity_id_to_index[head_id]
+            tail_idx: int = entity_id_to_index[tail_id]
 
             # Add a new tuple
-            tuple_ = (head_idx, canonical_relation, tail_idx)
+            tuple_: tuple[int, str, int] = (head_idx, canonical_relation, tail_idx)
             if tuple_ not in tuples:
                 tuples.append(tuple_)
 
@@ -636,11 +641,11 @@ class LLMDocRE(BaseDocRE):
 
         # Process each Batch response using the same procedure as extract()
         result_documents: list[Document] = []
-        generated_text_i = 0
+        generated_text_i: int = 0
         for document in documents:
             # Skip relation extraction if there are 1 or fewer entities
             if len(document["entities"]) <= 1:
-                result_document = copy.deepcopy(document)
+                result_document: Document = copy.deepcopy(document)
                 result_document["relations"] = []
                 result_document["docre_prompt"] = ""
                 result_document["docre_generated_text"] = ""
@@ -649,7 +654,7 @@ class LLMDocRE(BaseDocRE):
 
             # Regenerate the original prompt stored in the result
             prompt: str = self.generate_prompt(document=document)
-            generated_text = generated_texts[generated_text_i]
+            generated_text: str = generated_texts[generated_text_i]
 
             # Parse the generated text into triples
             triples: list[Triple] = self.parse(
@@ -677,12 +682,12 @@ class LLMDocRE(BaseDocRE):
 
 class LLMDocRETrainer:
 
-    def __init__(self, base_output_path: str):
-        self.base_output_path = base_output_path
-        self.paths = self.get_paths()
+    def __init__(self, base_output_path: str) -> None:
+        self.base_output_path: str = base_output_path
+        self.paths: dict[str, str] = self.get_paths()
 
     def get_paths(self) -> dict[str, str]:
-        paths = {}
+        paths: dict[str, str] = {}
 
         # configurations
         paths["snapshot_path"] = self.base_output_path
@@ -710,10 +715,10 @@ class LLMDocRETrainer:
         # Cache the gold training triples for Ign evaluation
         if split == "train":
             if not os.path.exists(self.paths["gold_train_triples_path"]):
-                gold_train_triples = []
+                gold_train_triples: list[tuple[str, str, str]] = []
                 for document in tqdm(documents, desc="dataset setup"):
-                    mentions = document["mentions"]
-                    entity_index_to_mention_names = {
+                    mentions: list[Mention] = document["mentions"]
+                    entity_index_to_mention_names: dict[int, list[str]] = {
                         e_i: [
                             mentions[m_i]["name"]
                             for m_i in e["mention_indices"]
@@ -721,12 +726,12 @@ class LLMDocRETrainer:
                         for e_i, e in enumerate(document["entities"])
                     }
                     for triple in document["relations"]:
-                        arg1_entity_i = triple["arg1"]
-                        rel = triple["relation"]
-                        arg2_entity_i = triple["arg2"]
-                        arg1_mention_names \
+                        arg1_entity_i: int = triple["arg1"]
+                        rel: str = triple["relation"]
+                        arg2_entity_i: int = triple["arg2"]
+                        arg1_mention_names: list[str] \
                             = entity_index_to_mention_names[arg1_entity_i]
-                        arg2_mention_names \
+                        arg2_mention_names: list[str] \
                             = entity_index_to_mention_names[arg2_entity_i]
                         for arg1_mention_name in arg1_mention_names:
                             for arg2_mention_name in arg2_mention_names:
@@ -745,16 +750,16 @@ class LLMDocRETrainer:
 
         # Cache the gold annotations for evaluation
         if split != "train" and with_gold_annotations:
-            gold_path = self.paths[f"{split}_gold_path"]
+            gold_path: str = self.paths[f"{split}_gold_path"]
             if not os.path.exists(gold_path):
-                gold_documents = []
+                gold_documents: list[Document] = []
                 for document in tqdm(documents, desc="dataset setup"):
-                    gold_doc = copy.deepcopy(document)
+                    gold_doc: Document = copy.deepcopy(document)
                     gold_documents.append(gold_doc)
                 utils.write_json(gold_path, gold_documents)
                 logger.info(f"Saved the gold annotations for evaluation in {gold_path}")
 
-    def save_extractor(self, extractor: LLMDocRE):
+    def save_extractor(self, extractor: LLMDocRE) -> None:
         extractor.save(snapshot_path=self.paths["snapshot_path"])
 
     def evaluate(
@@ -777,7 +782,7 @@ class LLMDocRETrainer:
             total=len(documents),
             desc="extraction steps"
         ):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
@@ -788,9 +793,9 @@ class LLMDocRETrainer:
             self.paths[f"{split}_pred_path"].replace(".json", ".txt"), "w"
         ) as f:
             for result_doc in result_documents:
-                doc_key = result_doc["doc_key"]
-                prompt = result_doc["docre_prompt"]
-                generated_text = result_doc["docre_generated_text"]
+                doc_key: str = result_doc["doc_key"]
+                prompt: str = result_doc["docre_prompt"]
+                generated_text: str = result_doc["docre_generated_text"]
                 f.write("-------------------------------------\n\n")
                 f.write(f"DOC_KEY: {doc_key}\n\n")
                 f.write("PROMPT:\n")
@@ -803,7 +808,7 @@ class LLMDocRETrainer:
             return
 
         # Calculate the evaluation scores
-        scores = evaluation.docre.fscore(
+        scores: dict[str, Any] = evaluation.docre.fscore(
             pred_path=self.paths[f"{split}_pred_path"],
             gold_path=self.paths[f"{split}_gold_path"],
             skip_intra_inter=skip_intra_inter,
@@ -837,7 +842,7 @@ class LLMDocRETrainer:
             total=len(documents),
             desc="extraction steps"
         ):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
@@ -847,16 +852,16 @@ class LLMDocRETrainer:
             self.paths[f"{split}_pred_path"].replace(".json", ".txt"), "w"
         ) as f:
             for result_doc in result_documents:
-                doc_key = result_doc["doc_key"]
-                prompt = result_doc["docre_prompt"]
-                generated_text = result_doc["docre_generated_text"]
+                doc_key: str = result_doc["doc_key"]
+                prompt: str = result_doc["docre_prompt"]
+                generated_text: str = result_doc["docre_generated_text"]
                 f.write(f"--- DOC_KEY ({doc_key}) ---\n\n")
                 f.write(prompt + "\n\n")
                 f.write(generated_text + "\n\n")
                 f.write("------\n\n")
                 f.flush()
 
-        triples = evaluation.docre.to_official(
+        triples: list[dict[str, Any]] = evaluation.docre.to_official(
             input_path=self.paths[f"{split}_pred_path"],
             output_path=
             self.paths[f"{split}_pred_path"].replace(".json", ".official.json")
@@ -866,10 +871,10 @@ class LLMDocRETrainer:
             return
 
         # Calculate the evaluation scores
-        original_data_dir = supplemental_info["original_data_dir"]
-        train_file_name = supplemental_info["train_file_name"]
-        dev_file_name = supplemental_info[f"{split}_file_name"]
-        scores = evaluation.docre.official_evaluate(
+        original_data_dir: str = supplemental_info["original_data_dir"]
+        train_file_name: str = supplemental_info["train_file_name"]
+        dev_file_name: str = supplemental_info[f"{split}_file_name"]
+        scores: dict[str, Any] = evaluation.docre.official_evaluate(
             triples=triples,
             original_data_dir=original_data_dir,
             train_file_name=train_file_name,

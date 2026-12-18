@@ -1,44 +1,30 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document, Mention
 
 
 def fscore(
-    pred_path,
-    gold_path,
-    inkb=True,
-    skip_normalization=False,
-    on_predicted_spans=False
-):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    inkb : bool, optional
-        by default True
-    skip_normalization : bool, optional
-        by default False
-    on_predicted_spans : bool, optional
-        by default False
-
-    Returns
-    -------
-    _type_
-        _description_
-    """
+    pred_path: str | list[Document],
+    gold_path: str | list[Document],
+    inkb: bool = True,
+    skip_normalization: bool = False,
+    on_predicted_spans: bool = False
+) -> dict[str, Any]:
     if on_predicted_spans:
         # We do not compute normalized accuracy for predicted spans
         assert skip_normalization
 
-    scores= {}
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_documents = utils.read_json(pred_path)
+        pred_documents: list[Document] = utils.read_json(pred_path)
     else:
         pred_documents = pred_path
     assert isinstance(pred_documents, list)
     if isinstance(gold_path, str):
-        gold_documents = utils.read_json(gold_path)
+        gold_documents: list[Document] = utils.read_json(gold_path)
     else:
         gold_documents = gold_path
     assert isinstance(gold_documents, list)
@@ -49,8 +35,8 @@ def fscore(
         assert pred_doc["doc_key"] == gold_doc["doc_key"]
 
     # Evaluate
-    key1 = "inkb_fscore" if inkb else "fscore"
-    key2 = "inkb_normalized_fscore" if inkb else "normalized_fscore"
+    key1: str = "inkb_fscore" if inkb else "fscore"
+    key2: str = "inkb_normalized_fscore" if inkb else "normalized_fscore"
     scores[key1] = _fscore(
         pred_documents=pred_documents,
         gold_documents=gold_documents,
@@ -69,33 +55,20 @@ def fscore(
     return scores
 
 def _fscore(
-    pred_documents,
-    gold_documents,
-    inkb,
-    normalized,
-    on_predicted_spans
-):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    inkb : bool
-    normalized : bool
-    on_predicted_spans : bool
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    inkb: bool,
+    normalized: bool,
+    on_predicted_spans: bool
+) -> dict[str, int | float]:
+    scores: dict[str, int | float] = {}
 
-    Returns
-    -------
-    dict[str, Any]
-    """
-    scores = {}
-
-    total_count_mentions = 0
-    total_count_mentions_with_candidates = 0
-    total_count_correct = 0
+    total_count_mentions: int | float = 0
+    total_count_mentions_with_candidates: int | float = 0
+    total_count_correct: int | float = 0
     for pred_doc, gold_doc in zip(pred_documents, gold_documents):
-        pred_mentions = pred_doc["mentions"]
-        gold_mentions = gold_doc["mentions"]
+        pred_mentions: list[Mention] | set[tuple[tuple[int, int], str]] = pred_doc["mentions"]
+        gold_mentions: list[Mention] | set[tuple[tuple[int, int], str]] = gold_doc["mentions"]
         if not on_predicted_spans:
             assert len(pred_mentions) == len(gold_mentions)
         # For InKB mode, skip mentions without valid KB entities
@@ -140,16 +113,16 @@ def _fscore(
     total_count_mentions = float(total_count_mentions)
     total_count_mentions_with_candidates = float(total_count_mentions_with_candidates)
     total_count_correct = float(total_count_correct)
-    precision = (
+    precision: float = (
         total_count_correct / total_count_mentions_with_candidates
         if total_count_mentions_with_candidates != 0 else 0.0
     )
-    recall = (
+    recall: float = (
         total_count_correct / total_count_mentions
         if total_count_mentions != 0 else 0.0
     )
     if precision + recall == 0:
-        f1 = 0.0
+        f1: float = 0.0
     else:
         f1 = 2.0 * (precision * recall) / (precision + recall)
     scores["precision"] = precision * 100.0

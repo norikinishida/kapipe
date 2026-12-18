@@ -13,6 +13,6 @@ class BaseCommunityClusterer(ABC):
     @abstractmethod
     def cluster_communities(
         self,
-        graph: nx.MultiDiGraph
+        graph: nx.DiGraph | nx.MultiDiGraph
     ) -> list[CommunityRecord]:
         """Cluster communities in a graph."""
