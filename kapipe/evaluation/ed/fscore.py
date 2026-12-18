@@ -1,30 +1,16 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document
 
 
 def fscore(
-    pred_path,
-    gold_path,
-    inkb=True,
-    skip_normalization=False,
-    on_predicted_spans=False
-):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    inkb : bool, optional
-        by default True
-    skip_normalization : bool, optional
-        by default False
-    on_predicted_spans : bool, optional
-        by default False
-
-    Returns
-    -------
-    _type_
-        _description_
-    """
+    pred_path: str | list[Document],
+    gold_path: str | list[Document],
+    inkb: bool = True,
+    skip_normalization: bool = False,
+    on_predicted_spans: bool = False
+) -> dict[str, Any]:
     if on_predicted_spans:
         # We do not compute normalized accuracy for predicted spans
         assert skip_normalization
@@ -69,25 +55,12 @@ def fscore(
     return scores
 
 def _fscore(
-    pred_documents,
-    gold_documents,
-    inkb,
-    normalized,
-    on_predicted_spans
-):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    inkb : bool
-    normalized : bool
-    on_predicted_spans : bool
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    inkb: bool,
+    normalized: bool,
+    on_predicted_spans: bool
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_mentions = 0

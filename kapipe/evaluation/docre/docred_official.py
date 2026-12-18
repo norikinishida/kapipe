@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from typing import Any
 
 from ... import utils
 
@@ -8,7 +9,10 @@ from ... import utils
 logger = logging.getLogger(__name__)
 
 
-def to_official(input_path, output_path):
+def to_official(
+    input_path: str,
+    output_path: str
+) -> list[dict[str, Any]]:
     """
         Modified from the code: https://github.com/wzhouad/ATLOP
     """
@@ -51,7 +55,10 @@ def to_official(input_path, output_path):
 #     return triples
 
 
-def gen_train_facts(data_file_name, truth_dir):
+def gen_train_facts(
+    data_file_name: str,
+    truth_dir: str
+) -> set[tuple[str, str, str]]:
     fact_file_name = data_file_name[data_file_name.find("train_"):]
     fact_file_name = os.path.join(
         truth_dir,
@@ -84,11 +91,11 @@ def gen_train_facts(data_file_name, truth_dir):
 
 
 def official_evaluate(
-    triples,
-    original_data_dir,
-    train_file_name,
-    dev_file_name
-):
+    triples: list[dict[str, Any]],
+    original_data_dir: str,
+    train_file_name: str,
+    dev_file_name: str
+) -> dict[str, Any]:
     '''
         Adapted from the official evaluation code
     '''

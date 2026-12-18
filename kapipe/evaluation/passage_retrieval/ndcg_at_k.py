@@ -1,12 +1,14 @@
 import math
+from typing import Any
 
 from ... import utils
+from ...datatypes import PassagesForOneExample
 
 
 def ndcg_at_k(
-    pred_path: str | list[dict],
-    gold_path: str | list[dict]
-) -> dict[str, float]:
+    pred_path: str | list[PassagesForOneExample],
+    gold_path: str | list[PassagesForOneExample]
+) -> dict[str, Any]:
     scores = {}
 
     # Load
@@ -38,8 +40,8 @@ def ndcg_at_k(
 
 
 def _ndcg_at_k(
-    pred_passages_for_questions: list[dict],
-    gold_passages_for_questions: list[dict]
+    pred_passages_for_questions: list[PassagesForOneExample],
+    gold_passages_for_questions: list[PassagesForOneExample]
 ) -> dict[str, float]:
     scores: dict[str, float] = {}
 

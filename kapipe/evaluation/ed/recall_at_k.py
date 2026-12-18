@@ -1,21 +1,16 @@
+from typing import Any
+
 import numpy as np
 
 from ... import utils
+from ...datatypes import CandidateEntitiesForDocument, Document
 
 
-def recall_at_k(pred_path, gold_path, inkb=True):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    inkb : bool, optional
-        by default True
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def recall_at_k(
+    pred_path: str | list[CandidateEntitiesForDocument],
+    gold_path: str | list[Document],
+    inkb: bool = True
+) -> dict[str, Any]:
     scores = {}
 
     # Load
@@ -45,18 +40,11 @@ def recall_at_k(pred_path, gold_path, inkb=True):
     return scores
 
 
-def _recall_at_k(pred_candidate_entities, gold_documents, inkb):
-    """
-    Parameters
-    ----------
-    pred_candidate_entities : list[dict[str, str | list[list[CandEntKeyInfo]]]]
-    gold_documents : list[Document]
-    inkb : bool
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def _recall_at_k(
+    pred_candidate_entities: list[CandidateEntitiesForDocument],
+    gold_documents: list[Document],
+    inkb: bool
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_mentions = 0

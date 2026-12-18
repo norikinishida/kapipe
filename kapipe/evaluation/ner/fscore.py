@@ -1,17 +1,13 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document
 
 
-def fscore(pred_path, gold_path):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def fscore(
+    pred_path: str | list[Document],
+    gold_path: str | list[Document]
+) -> dict[str, Any]:
     scores = {}
 
     # Load
@@ -56,19 +52,12 @@ def fscore(pred_path, gold_path):
     return scores
 
 
-def _fscore(pred_documents, gold_documents, span_overlap, ignore_type):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    span_overlap : bool
-    ignore_type : bool
-
-    Returns
-    -------
-    dict[str, Any] 
-    """
+def _fscore(
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    span_overlap: bool,
+    ignore_type: bool
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_pred = 0
@@ -183,17 +172,10 @@ def _fscore(pred_documents, gold_documents, span_overlap, ignore_type):
     return scores
 
 
-def find_overlap(pred_span, gold_span):
-    """
-    Parameters
-    ----------
-    pred_span : tuple[int]
-    gold_span : tuple[int]
-
-    Returns
-    -------
-    bool
-    """
+def find_overlap(
+    pred_span: tuple[int, int],
+    gold_span: tuple[int, int]
+) -> bool:
     pred_begin_i, pred_end_i = pred_span
     gold_begin_i, gold_end_i = gold_span
     pred_set = set(range(pred_begin_i, pred_end_i + 1))

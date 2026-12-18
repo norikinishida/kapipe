@@ -1,29 +1,16 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document
 
 
 def fscore(
-    pred_path,
-    gold_path,
-    skip_intra_inter=False,
-    skip_ign=False,
-    gold_train_triples_path=None
-):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    skip_intra_inter : bool, optional
-        by default False
-    skip_ign : bool, optional
-        by default False
-    gold_train_triples_path : str | None, optional
-        by default None
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+    pred_path: str | list[Document],
+    gold_path: str | list[Document],
+    skip_intra_inter: bool = False,
+    skip_ign: bool = False,
+    gold_train_triples_path: str | None = None
+) -> dict[str, Any]:
     scores = {}
 
     # Load
@@ -76,22 +63,10 @@ def fscore(
 
 
 def _fscore(
-    pred_documents,
-    gold_documents,
-    all_or_intra_or_inter="all"
-):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    all_or_intra_or_inter : str, optional
-        by default "all"
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    all_or_intra_or_inter: str = "all"
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_pred = 0
@@ -157,21 +132,10 @@ def _fscore(
 
 
 def _fscore_ign(
-    pred_documents,
-    gold_documents,
-    gold_train_triples
-):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    gold_train_triples : set[tuple[str, str, str]]
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    gold_train_triples: set[tuple[str, str, str]]
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_pred = 0
@@ -254,7 +218,7 @@ def _fscore_ign(
     return scores
 
 
-def safe_div(x, y):
+def safe_div(x: float, y: float) -> float:
     if y == 0:
         return 0.0
     else:

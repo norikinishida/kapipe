@@ -1,21 +1,15 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document
 
 
-def accuracy(pred_path, gold_path, inkb=True, skip_normalization=False):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    inkb : bool, optional
-        by default True
-    skip_normalization : bool, optional
-        by default False
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def accuracy(
+    pred_path: str | list[Document],
+    gold_path: str | list[Document],
+    inkb: bool = True,
+    skip_normalization: bool = False
+) -> dict[str, Any]:
     scores = {}
 
     # Load
@@ -55,19 +49,12 @@ def accuracy(pred_path, gold_path, inkb=True, skip_normalization=False):
     return scores
 
 
-def _accuracy(pred_documents, gold_documents, inkb, normalized):
-    """
-    Parameters
-    ----------
-    pred_documents : list[Document]
-    gold_documents : list[Document]
-    inkb : bool
-    normalized : bool
-
-    Returns
-    -------
-    dict[str, Any]
-    """
+def _accuracy(
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    inkb: bool,
+    normalized: bool
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_mentions = 0

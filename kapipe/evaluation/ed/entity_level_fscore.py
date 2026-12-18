@@ -1,26 +1,15 @@
+from typing import Any
+
 from ... import utils
+from ...datatypes import Document
 
 
 def entity_level_fscore(
-    pred_path,
-    gold_path,
-    ignored_types=None,
-    ignored_ids=None
-):
-    """
-    Parameters
-    ----------
-    pred_path : str | list[Document]
-    gold_path : str | list[Document]
-    ignored_types : list[str] | None
-        by default None
-    ignored_ids : list[str] | None
-        by default None
-
-    Returns
-    -------
-    dict[str,float]
-    """
+    pred_path: str | list[Document],
+    gold_path: str | list[Document],
+    ignored_types: list[str] | None = None,
+    ignored_ids: list[str] | None = None
+) -> dict[str, Any]:
     scores= {}
 
     # Load
@@ -56,11 +45,11 @@ def entity_level_fscore(
 
 
 def _entity_level_fscore(
-    pred_documents,
-    gold_documents,
-    ignored_types,
-    ignored_ids
-):
+    pred_documents: list[Document],
+    gold_documents: list[Document],
+    ignored_types: list[str],
+    ignored_ids: list[str]
+) -> dict[str, int | float]:
     scores = {}
 
     total_count_gold_entities = 0
