@@ -12,13 +12,13 @@ def mean_average_precision(
 
     # Load
     if isinstance(pred_path, str):
-        pred_passages_for_questions = utils.read_json(pred_path)
+        pred_passages_for_questions: list[PassagesForOneExample] = utils.read_json(pred_path)
     else:
         pred_passages_for_questions = pred_path
     assert isinstance(pred_passages_for_questions, list)
 
     if isinstance(gold_path, str):
-        gold_passages_for_questions = utils.read_json(gold_path)
+        gold_passages_for_questions: list[PassagesForOneExample] = utils.read_json(gold_path)
     else:
         gold_passages_for_questions = gold_path
     assert isinstance(gold_passages_for_questions, list)
@@ -50,14 +50,14 @@ def _mean_average_precision(
         pred_passages_for_questions, gold_passages_for_questions
     ):
         # Extract predicted passage keys for the current document
-        pred_passage_keys = [
+        pred_passage_keys: list[str] = [
             p["passage_key"]
             for p in pred_passages_for_question["passages"]
         ]
 
         # Remove duplicate predicted passage keys while preserving order
-        unique_pred_passage_keys = []
-        seen_pred_passage_keys = set()
+        unique_pred_passage_keys: list[str] = []
+        seen_pred_passage_keys: set[str] = set()
         for pred_passage_key in pred_passage_keys:
             if pred_passage_key in seen_pred_passage_keys:
                 continue
@@ -67,25 +67,25 @@ def _mean_average_precision(
 
         # Extract gold passage keys for the current document
         # and convert to a set for fast lookup.
-        gold_passage_keys = [
+        gold_passage_keys: list[str] | set[str] = [
             p["passage_key"]
             for p in gold_passages_for_question["passages"]
         ]
         gold_passage_keys = set(gold_passage_keys)
 
         # Compute average precision for the current document
-        hits = 0
-        sum_precisions = 0.0
+        hits: int = 0
+        sum_precisions: float = 0.0
         for rank, pid in enumerate(pred_passage_keys, 1):
             if pid in gold_passage_keys:
                 hits += 1
                 sum_precisions += hits / rank
-        ap = sum_precisions / len(gold_passage_keys)
+        ap: float = sum_precisions / len(gold_passage_keys)
         average_precision_list.append(ap)
 
     # Compute mean average precision across all documents
-    sum_ = sum(average_precision_list)
-    n = len(average_precision_list)
+    sum_: float = sum(average_precision_list)
+    n: int = len(average_precision_list)
     scores["mean_average_precision"] = (sum_ / n if n != 0 else 0.0) * 100.0
 
     return scores

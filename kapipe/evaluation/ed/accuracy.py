@@ -1,7 +1,7 @@
 from typing import Any
 
 from ... import utils
-from ...datatypes import Document
+from ...datatypes import Document, Mention
 
 
 def accuracy(
@@ -10,16 +10,16 @@ def accuracy(
     inkb: bool = True,
     skip_normalization: bool = False
 ) -> dict[str, Any]:
-    scores = {}
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_documents = utils.read_json(pred_path)
+        pred_documents: list[Document] = utils.read_json(pred_path)
     else:
         pred_documents = pred_path
     assert isinstance(pred_documents, list)
     if isinstance(gold_path, str):
-        gold_documents = utils.read_json(gold_path)
+        gold_documents: list[Document] = utils.read_json(gold_path)
     else:
         gold_documents = gold_path
     assert isinstance(gold_documents, list)
@@ -30,8 +30,8 @@ def accuracy(
         assert pred_doc["doc_key"] == gold_doc["doc_key"]
 
     # Evaluate
-    key1 = "inkb_accuracy" if inkb else "accuracy"
-    key2 = "inkb_normalized_accuracy" if inkb else "normalized_accuracy"
+    key1: str = "inkb_accuracy" if inkb else "accuracy"
+    key2: str = "inkb_normalized_accuracy" if inkb else "normalized_accuracy"
     scores[key1] = _accuracy(
         pred_documents=pred_documents,
         gold_documents=gold_documents,
@@ -55,13 +55,13 @@ def _accuracy(
     inkb: bool,
     normalized: bool
 ) -> dict[str, int | float]:
-    scores = {}
+    scores: dict[str, int | float] = {}
 
-    total_count_mentions = 0
-    total_count_correct = 0
+    total_count_mentions: int | float = 0
+    total_count_correct: int | float = 0
     for pred_doc, gold_doc in zip(pred_documents, gold_documents):
-        pred_mentions = pred_doc["mentions"]
-        gold_mentions = gold_doc["mentions"]
+        pred_mentions: list[Mention] = pred_doc["mentions"]
+        gold_mentions: list[Mention] = gold_doc["mentions"]
         assert len(pred_mentions) == len(gold_mentions)
         # For InKB mode, skip mentions without valid KB entities
         if inkb:
@@ -96,7 +96,7 @@ def _accuracy(
 
     total_count_mentions = float(total_count_mentions)
     total_count_correct = float(total_count_correct)
-    acc = (
+    acc: float = (
         total_count_correct / total_count_mentions
         if total_count_mentions != 0 else 0.0
     )

@@ -211,12 +211,12 @@ class ProStructRAGPipeline:
 
                 # Split propositions into new and existing
                 # based on the target passage keys.
-                new_propositions = [
+                new_propositions: list[Passage] = [
                     proposition
                     for proposition in _propositions
                     if proposition["source_passage_key"] in target_passage_keys
                 ]
-                existing_propositions = [
+                existing_propositions: list[Passage] = [
                     proposition
                     for proposition in _propositions
                     if proposition["source_passage_key"] not in target_passage_keys
@@ -403,12 +403,12 @@ class ProStructRAGPipeline:
                 )
 
                 # Split triples into new and existing based on the target passage keys
-                new_triples = [
+                new_triples: list[dict[str, Any]] = [
                     triple
                     for triple in _triples
                     if triple["head"]["source_passage_key"] in target_passage_keys
                 ]
-                existing_triples = [
+                existing_triples: list[dict[str, Any]] = [
                     triple
                     for triple in _triples
                     if triple["head"]["source_passage_key"] not in target_passage_keys
@@ -636,6 +636,8 @@ class ProStructRAGPipeline:
             ]
 
             # Retrieve neighboring nodes and edges based on the anchor propositions
+            nodes: list[dict[str, Any]]
+            edges: list[dict[str, Any]]
             nodes, edges = self.graph_retrieval.search(
                 anchor_node_ids=anchor_node_ids,
                 hop_size=hop_size,
@@ -665,7 +667,7 @@ class ProStructRAGPipeline:
         #################################
 
         if batch_mode is None:
-            results: list[QuestionWithAnswer] = []
+            result_answers: list[QuestionWithAnswer] = []
             for (
                 question,
                 anchor_propositions,
@@ -696,18 +698,18 @@ class ProStructRAGPipeline:
                     )
 
                 # Generate the final answer
-                result: QuestionWithAnswer = self.qa.answer(
+                result_answer: QuestionWithAnswer = self.qa.answer(
                     question=question_with_time,
                     context_texts=[context_text],
                 )
 
                 # Preserve intermediate results
-                result["anchor_propositions"] = anchor_propositions
-                result["nodes"] = nodes
-                result["edges"] = edges
-                result["filtered_edges"] = filtered_edges
+                result_answer["anchor_propositions"] = anchor_propositions
+                result_answer["nodes"] = nodes
+                result_answer["edges"] = edges
+                result_answer["filtered_edges"] = filtered_edges
 
-                results.append(result)
+                result_answers.append(result_answer)
 
         elif batch_mode == "submit":
             context_texts_list: list[list[str]] = []
@@ -773,7 +775,7 @@ class ProStructRAGPipeline:
             batch_ids: list[str] = utils.read_json(
                 os.path.join(batch_dir, "batch_ids.json")
             )
-            results: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
+            result_answers: list[QuestionWithAnswer] = self.qa.fetch_and_process_batch(
                 questions=question_with_time_list,
                 context_texts_list=context_texts_list,
                 batch_ids=batch_ids
@@ -781,22 +783,22 @@ class ProStructRAGPipeline:
 
             # Preserve intermediate results
             for (
-                result,
+                result_answer,
                 anchor_propositions,
                 nodes,
                 edges,
                 filtered_edges,
             ) in zip(
-                results,
+                result_answers,
                 anchor_propositions_list,
                 nodes_list,
                 edges_list,
                 filtered_edges_list,
             ):
-                result["anchor_propositions"] = anchor_propositions
-                result["nodes"] = nodes
-                result["edges"] = edges
-                result["filtered_edges"] = filtered_edges
+                result_answer["anchor_propositions"] = anchor_propositions
+                result_answer["nodes"] = nodes
+                result_answer["edges"] = edges
+                result_answer["filtered_edges"] = filtered_edges
         else:
             raise ValueError(
                 f"Invalid batch_mode: {batch_mode}. "
@@ -806,7 +808,7 @@ class ProStructRAGPipeline:
         if batch_mode == "submit":
             return None
 
-        return results
+        return result_answers
 
 
     def _verbalize_graph(
@@ -819,15 +821,15 @@ class ProStructRAGPipeline:
 
         # Define relation labels with specialized verbalizations
         # c.f., ProStruct-RAG specialized relation labels
-        specialized_relation_labels = [
+        specialized_relation_labels: list[str] = [
             "updates",
             "contradicts",
             "supports",
         ]
 
         # Preserve the specialized relation order and append unknown relations
-        relation_label_keys = list(specialized_relation_labels)
-        relation_label_key_to_relation_label = {
+        relation_label_keys: list[str] = list(specialized_relation_labels)
+        relation_label_key_to_relation_label: dict[str, str] = {
             relation_label: relation_label
             for relation_label in specialized_relation_labels
         }
@@ -842,14 +844,14 @@ class ProStructRAGPipeline:
 
         for edge in edges:
             # Read the relation label without restricting its vocabulary
-            relation_label = edge["relation"].strip()
-            normalized_relation_label = relation_label.lower()
+            relation_label: str = edge["relation"].strip()
+            normalized_relation_label: str = relation_label.lower()
 
             # Normalize only the labels with specialized verbalizations
             if normalized_relation_label in specialized_relation_labels:
-                relation_label_key = normalized_relation_label
+                relation_label_key: str = normalized_relation_label
             else:
-                relation_label_key = relation_label
+                relation_label_key: str = relation_label
 
             # Preserve unknown relations in their first-seen order
             if relation_label_key not in relation_label_key_to_relation_label:
@@ -857,8 +859,8 @@ class ProStructRAGPipeline:
                 relation_label_key_to_relation_label[relation_label_key] = relation_label
 
             # Read the index-linked edge endpoints
-            head_i = edge["head"]
-            tail_i = edge["tail"]
+            head_i: int = edge["head"]
+            tail_i: int = edge["tail"]
 
             # Initialize the relation records only where they are needed
             for node_i in [head_i, tail_i]:
@@ -889,10 +891,10 @@ class ProStructRAGPipeline:
 
         for node_i, node in enumerate(nodes):
             # Verbalize the proposition
-            node_text = node["text"].strip()
+            node_text: str = node["text"].strip()
             lines.append(f"[P{node_i+1}]")
             if use_timestamp_for_verbalization:
-                node_timestamp = node["timestamp"].strip()
+                node_timestamp: str = node["timestamp"].strip()
                 lines.append(f"Date: {node_timestamp}")
             lines.append(f"Statement: {node_text}")
 
@@ -900,7 +902,7 @@ class ProStructRAGPipeline:
             relation_lines: list[str] = []
 
             for relation_label_key in relation_label_keys:
-                relation_label_information = (
+                relation_label_information: dict[str, list[int]] | None = (
                     node_to_rel_to_dir_to_nodes[node_i].get(
                         relation_label_key
                     )
@@ -908,22 +910,22 @@ class ProStructRAGPipeline:
                 if relation_label_information is None:
                     continue
 
-                outgoing_node_indices = relation_label_information["outgoing"]
-                incoming_node_indices = relation_label_information["incoming"]
+                outgoing_node_indices: list[int] = relation_label_information["outgoing"]
+                incoming_node_indices: list[int] = relation_label_information["incoming"]
 
                 # Handle specialized relation labels differently
                 if relation_label_key in specialized_relation_labels:
                     if relation_label_key == "updates":
-                        passive_verb = "updated"
+                        passive_verb: str = "updated"
                     elif relation_label_key == "contradicts":
-                        passive_verb = "contradicted"
+                        passive_verb: str = "contradicted"
                     else:
                         assert relation_label_key == "supports"
-                        passive_verb = "supported"
+                        passive_verb: str = "supported"
 
                     if outgoing_node_indices:
                         if use_timestamp_for_verbalization:
-                            targets = ", ".join(
+                            targets: str = ", ".join(
                                 f"P{target_i+1} "
                                 f"({nodes[target_i]['timestamp']})"
                                 for target_i in outgoing_node_indices
@@ -933,7 +935,7 @@ class ProStructRAGPipeline:
                                 f"earlier propositions: {targets}."
                             )
                         else:
-                            targets = ", ".join(
+                            targets: str = ", ".join(
                                 f"P{target_i+1}"
                                 for target_i in outgoing_node_indices
                             )
@@ -944,7 +946,7 @@ class ProStructRAGPipeline:
 
                     if incoming_node_indices:
                         if use_timestamp_for_verbalization:
-                            sources = ", ".join(
+                            sources: str = ", ".join(
                                 f"P{source_i+1} "
                                 f"({nodes[source_i]['timestamp']})"
                                 for source_i in incoming_node_indices
@@ -954,7 +956,7 @@ class ProStructRAGPipeline:
                                 f"following later propositions: {sources}."
                             )
                         else:
-                            sources = ", ".join(
+                            sources: str = ", ".join(
                                 f"P{source_i+1}"
                                 for source_i in incoming_node_indices
                             )
@@ -970,13 +972,13 @@ class ProStructRAGPipeline:
 
                 if outgoing_node_indices:
                     if use_timestamp_for_verbalization:
-                        targets = ", ".join(
+                        targets: str = ", ".join(
                             f"P{target_i+1} "
                             f"({nodes[target_i]['timestamp']})"
                             for target_i in outgoing_node_indices
                         )
                     else:
-                        targets = ", ".join(
+                        targets: str = ", ".join(
                             f"P{target_i+1}"
                             for target_i in outgoing_node_indices
                         )
@@ -988,13 +990,13 @@ class ProStructRAGPipeline:
 
                 if incoming_node_indices:
                     if use_timestamp_for_verbalization:
-                        sources = ", ".join(
+                        sources: str = ", ".join(
                             f"P{source_i+1} "
                             f"({nodes[source_i]['timestamp']})"
                             for source_i in incoming_node_indices
                         )
                     else:
-                        sources = ", ".join(
+                        sources: str = ", ".join(
                             f"P{source_i+1}"
                             for source_i in incoming_node_indices
                         )
@@ -1012,7 +1014,7 @@ class ProStructRAGPipeline:
             lines.append("")
 
         # Convert the graph into text
-        text = "\n".join(lines).strip()
+        text: str = "\n".join(lines).strip()
 
         return text
 

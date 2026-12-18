@@ -6,11 +6,11 @@ from typing import Any
 import networkx as nx
 from tqdm import tqdm
 
-from ..datatypes import Document, EntityPage
+from ..datatypes import Document, EntityPage, Entity, Triple
 from .base import BaseEntityGraphConstructor
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class EntityGraphConstructor(BaseEntityGraphConstructor):
@@ -19,15 +19,15 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
         self,
         missing_entity_policy: str = "keep",
         missing_entity_description: str = "NO DESCRIPTION.",
-    ):
+    ) -> None:
         # Validate how triples with missing entity pages should be handled
         if missing_entity_policy not in ["keep", "drop"]:
             raise ValueError(
                 f"Invalid missing_entity_policy: {missing_entity_policy}"
             )
 
-        self.missing_entity_policy = missing_entity_policy
-        self.missing_entity_description = missing_entity_description
+        self.missing_entity_policy: str = missing_entity_policy
+        self.missing_entity_description: str = missing_entity_description
     
     def construct_entity_graph(
         self,
@@ -39,22 +39,22 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
 
         # Create a mapping from entity ID to entity page for quick lookup
         if entity_dict is not None:
-            entity_dict: dict[str, EntityPage] = {
+            entity_id_to_entity_page: dict[str, EntityPage] = {
                 epage["entity_id"]: epage
                 for epage in entity_dict
             }
             logger.info(
-                f"Received entity dictionary with {len(entity_dict)} entries."
+                f"Received entity dictionary with {len(entity_id_to_entity_page)} entries."
             )
         else:
-            entity_dict = {}
+            entity_id_to_entity_page = {}
             logger.info(
                 "No entity dictionary provided. "
                 "Falling back to document entities only."
             )
 
         # Initialize a directed, multi-edge graph
-        graph = nx.MultiDiGraph()
+        graph: nx.MultiDiGraph = nx.MultiDiGraph()
 
         # Add optional triples from an existing graph
         if additional_triples is not None:
@@ -66,7 +66,7 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
                 self._add_triple_to_graph(
                     graph=graph,
                     triple=triple,
-                    entity_dict=entity_dict,
+                    entity_dict=entity_id_to_entity_page,
                     doc_key="ExistingKG",
                 )            
 
@@ -75,18 +75,18 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
             documents = []
         for document in tqdm(documents, f"Processing documents"):
             # Get the associated triples from the document
-            doc_key = document["doc_key"]
-            triples = document["relations"]
-            entities = document["entities"]
+            doc_key: str = document["doc_key"]
+            triples: list[Triple] = document["relations"]
+            entities: list[Entity] = document["entities"]
             for triple in triples:
-                head_index = triple["arg1"]
-                tail_index = triple["arg2"]
-                relation = triple["relation"]
-                head_id = entities[head_index]["entity_id"]
-                tail_id = entities[tail_index]["entity_id"]
-                head_type = entities[head_index]["entity_type"]
-                tail_type = entities[tail_index]["entity_type"]
-                triple_obj = {
+                head_index: int = triple["arg1"]
+                tail_index: int = triple["arg2"]
+                relation: str = triple["relation"]
+                head_id: str = entities[head_index]["entity_id"]
+                tail_id: str = entities[tail_index]["entity_id"]
+                head_type: str = entities[head_index]["entity_type"]
+                tail_type: str = entities[tail_index]["entity_type"]
+                triple_obj: dict[str, str] = {
                     "head": head_id,
                     "tail": tail_id,
                     "relation": relation,
@@ -98,7 +98,7 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
                 self._add_triple_to_graph(
                     graph=graph,
                     triple=triple_obj,
-                    entity_dict=entity_dict,
+                    entity_dict=entity_id_to_entity_page,
                     doc_key=doc_key
                 )
 
@@ -127,13 +127,13 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
         """Add a single triple to the graph, including its head and tail entities as nodes and the relation as an edge."""
 
         # Extract the elements
-        head_id = triple["head"]
-        tail_id = triple["tail"]
-        relation = triple["relation"]
+        head_id: str = triple["head"]
+        tail_id: str = triple["tail"]
+        relation: str = triple["relation"]
 
         # Get entity pages for the head/tail entities
-        head_page = entity_dict.get(head_id, None)
-        tail_page = entity_dict.get(tail_id, None)
+        head_page: EntityPage | None = entity_dict.get(head_id, None)
+        tail_page: EntityPage | None = entity_dict.get(tail_id, None)
 
         # Drop the triple when missing entity pages are not allowed
         if self.missing_entity_policy == "drop":
@@ -156,8 +156,8 @@ class EntityGraphConstructor(BaseEntityGraphConstructor):
 
         # Use the explicit types when the triple provides it.
         # Otherwise, infer the entity type from the entity page.
-        head_type = triple.get("head_type") or self._infer_entity_type(epage=head_page)
-        tail_type = triple.get("tail_type") or self._infer_entity_type(epage=tail_page)
+        head_type: str = triple.get("head_type") or self._infer_entity_type(epage=head_page)
+        tail_type: str = triple.get("tail_type") or self._infer_entity_type(epage=tail_page)
 
         # Add the head and tail entities as nodes
         for entity_id, entity_page, entity_type in [

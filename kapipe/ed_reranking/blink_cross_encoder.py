@@ -9,8 +9,10 @@ from typing import Any, NamedTuple
 import numpy as np
 import torch
 import torch.nn as nn
+from torch.nn import Parameter
 from transformers import AutoModel
 from transformers import AutoTokenizer
+from transformers import PreTrainedModel, PreTrainedTokenizer, BatchEncoding
 from transformers.modeling_outputs import ModelOutput
 from tqdm import tqdm
 import jsonlines
@@ -21,6 +23,7 @@ from ..datatypes import (
     Document,
     Mention,
     Entity,
+    EntityPage,
     CandEntKeyInfo,
     CandidateEntitiesForDocument
 )
@@ -30,7 +33,7 @@ from ..utils import BestScoreHolder
 from .base import BaseEDReranker
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class BlinkCrossEncoder(BaseEDReranker):
@@ -46,14 +49,14 @@ class BlinkCrossEncoder(BaseEDReranker):
     ) -> "BlinkCrossEncoder":
 
         # Resolve the public identifier to the corresponding local snapshot
-        snapshot_path = resolve_snapshot_path(
+        snapshot_path: str = resolve_snapshot_path(
             component_name="ed_reranking",
             method_name="blink_cross_encoder",
             identifier=identifier,
         )
 
         # Load the reranker from the resolved snapshot
-        reranker = cls.from_snapshot(
+        reranker: BlinkCrossEncoder = cls.from_snapshot(
             snapshot_path=snapshot_path,
             device=device,
         )
@@ -71,9 +74,9 @@ class BlinkCrossEncoder(BaseEDReranker):
     ) -> "BlinkCrossEncoder":
 
         # Define the default paths for the resources in the snapshot
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
 
         # Load the component configuration
         component_config: dict[str, Any] = utils.read_json(component_config_path)
@@ -81,7 +84,7 @@ class BlinkCrossEncoder(BaseEDReranker):
         logger.info(utils.pretty_format_dict(component_config))
 
         # Initialize the reranker from explicit snapshot resources
-        reranker = cls(
+        reranker: BlinkCrossEncoder = cls(
             # Internal
             **component_config,
             entity_dict_path=entity_dict_path,
@@ -117,19 +120,19 @@ class BlinkCrossEncoder(BaseEDReranker):
         # Optional
         device: str = "cuda",
         **unused_kwargs: object,
-    ):
+    ) -> None:
         logger.info("########## BlinkCrossEncoder Initialization Starts ##########")
 
-        self.model_name = model_name
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.mention_context_length = mention_context_length
-        self.max_n_candidates_in_training = max_n_candidates_in_training
-        self.max_n_candidates_in_inference = max_n_candidates_in_inference
+        self.model_name: str = model_name
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.mention_context_length: int = mention_context_length
+        self.max_n_candidates_in_training: int = max_n_candidates_in_training
+        self.max_n_candidates_in_inference: int = max_n_candidates_in_inference
 
         # Load the entity dictionary
         logger.info(f"Loading entity dictionary from {entity_dict_path}")
-        self.entity_dict = {
+        self.entity_dict: dict[str, EntityPage] = {
             epage["entity_id"]: epage
             for epage in utils.read_json(entity_dict_path)
         }
@@ -140,7 +143,7 @@ class BlinkCrossEncoder(BaseEDReranker):
 
         # Initialize the model
         if self.model_name == "blink_cross_encoder_model":
-            self.model = BlinkCrossEncoderModel(
+            self.model: BlinkCrossEncoderModel = BlinkCrossEncoderModel(
                 bert_pretrained_model_name_or_path=(
                     self.bert_pretrained_model_name_or_path
                 ),
@@ -165,9 +168,9 @@ class BlinkCrossEncoder(BaseEDReranker):
     def save(self, snapshot_path: str, model_only: bool = False) -> None:
         """Save the model, configuration, and entity dictionary to the specified snapshot path."""
 
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
 
         component_config: dict[str, Any] = {
             "model_name": self.model_name,
@@ -190,7 +193,7 @@ class BlinkCrossEncoder(BaseEDReranker):
         document: Document,
         candidate_entities_for_doc: CandidateEntitiesForDocument,
         mention_index: int
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    ) -> tuple[torch.Tensor, float]:
         """Compute the loss for a single document and mention index."""
 
         # Ensure that the document and candidate entities correspond to the same example
@@ -200,21 +203,21 @@ class BlinkCrossEncoder(BaseEDReranker):
         self.model.train()
 
         # Preprocess the document and candidate entities for the specified mention index
-        preprocessed_data = self.model.preprocess(
+        preprocessed_data: dict[str, Any] = self.model.preprocess(
             document=document,
             candidate_entities_for_doc=candidate_entities_for_doc,
             max_n_candidates=self.max_n_candidates_in_training,
         )
 
         # Tensorize the preprocessed data for the specified mention index
-        model_input = self.model.tensorize(
+        model_input: dict[str, Any] = self.model.tensorize(
             preprocessed_data=preprocessed_data,
             mention_index=mention_index,
             compute_loss=True
         )
 
         # Forward pass through the model to compute the loss and accuracy
-        model_output = self.model.forward(**model_input)
+        model_output: ModelOutput = self.model.forward(**model_input)
 
         return (
             model_output.loss,
@@ -237,12 +240,12 @@ class BlinkCrossEncoder(BaseEDReranker):
 
             # Return no entity if mention is missing
             if len(document["mentions"]) == 0:
-                result_document = copy.deepcopy(document)
+                result_document: Document = copy.deepcopy(document)
                 result_document["entities"] = []
                 return result_document
 
             # Preprocess the document and candidate entities for inference
-            preprocessed_data = self.model.preprocess(
+            preprocessed_data: dict[str, Any] = self.model.preprocess(
                 document=document,
                 candidate_entities_for_doc=candidate_entities_for_doc,
                 max_n_candidates=self.max_n_candidates_in_inference,
@@ -255,15 +258,15 @@ class BlinkCrossEncoder(BaseEDReranker):
             )
             for mention_index in range(len(preprocessed_data["mentions"])):
                 # Tensorize the preprocessed data for the current mention index
-                model_input = self.model.tensorize(
+                model_input: dict[str, Any] = self.model.tensorize(
                     preprocessed_data=preprocessed_data,
                     mention_index=mention_index,
                     compute_loss=False
                 )
 
                 # Forward pass through the model to compute the logits
-                model_output = self.model.forward(**model_input)
-                logits = model_output.logits # (1, n_candidates)
+                model_output: ModelOutput = self.model.forward(**model_input)
+                logits: torch.Tensor = model_output.logits # (1, n_candidates)
 
                 # Determine the index of the predicted candidate entity with the
                 # highest logit score.
@@ -301,12 +304,12 @@ class BlinkCrossEncoderTrainer:
     Handles training loop, evaluation, model saving, and early stopping.
     """
 
-    def __init__(self, base_output_path: str):
-        self.base_output_path = base_output_path
-        self.paths = self.get_paths()
+    def __init__(self, base_output_path: str) -> None:
+        self.base_output_path: str = base_output_path
+        self.paths: dict[str, str] = self.get_paths()
 
     def get_paths(self) -> dict[str, str]:
-        paths = {}
+        paths: dict[str, str] = {}
         # configurations
         paths["snapshot_path"] = self.base_output_path
         # training outputs
@@ -329,15 +332,15 @@ class BlinkCrossEncoderTrainer:
         split: str
     ) -> None:
         # Cache the gold annotations for evaluation
-        gold_path = self.paths[f"{split}_gold_path"]
+        gold_path: str = self.paths[f"{split}_gold_path"]
         if not os.path.exists(gold_path):
-            kb_entity_ids = set(list(reranker.entity_dict.keys()))
-            gold_documents = []
+            kb_entity_ids: set[str] = set(list(reranker.entity_dict.keys()))
+            gold_documents: list[Document] = []
             for document, candidate_entities_for_doc in tqdm(
                 zip(documents, candidate_entities),
                 desc="dataset setup"
             ):
-                gold_doc = copy.deepcopy(document)
+                gold_doc: Document = copy.deepcopy(document)
 
                 cands_for_mentions: list[list[CandEntKeyInfo]] = (
                     candidate_entities_for_doc["candidate_entities"]
@@ -349,10 +352,10 @@ class BlinkCrossEncoderTrainer:
                     mentions,
                     cands_for_mentions
                 )):
-                    cand_entity_ids = [c["entity_id"] for c in cands_for_mention]
-                    entity_id = mention["entity_id"]
-                    in_kb = entity_id in kb_entity_ids
-                    in_cand = entity_id in cand_entity_ids
+                    cand_entity_ids: list[str] = [c["entity_id"] for c in cands_for_mention]
+                    entity_id: str = mention["entity_id"]
+                    in_kb: bool = entity_id in kb_entity_ids
+                    in_cand: bool = entity_id in cand_entity_ids
                     gold_doc["mentions"][m_i]["in_kb"] = in_kb
                     gold_doc["mentions"][m_i]["in_cand"] = in_cand
                 gold_documents.append(gold_doc)
@@ -386,14 +389,14 @@ class BlinkCrossEncoderTrainer:
         ##################
 
         # Collect tuples of (document index, mention index, gold entity rank in candidates)
-        train_doc_index_and_mention_index_tuples = [] # list[tuple[int,int,int]]
-        train_doc_indices = np.arange(len(train_documents))
+        train_doc_index_and_mention_index_tuples: list[tuple[np.integer, int, float]] | np.ndarray = [] # list[tuple[np.integer, int, float]]
+        train_doc_indices: np.ndarray = np.arange(len(train_documents))
         for doc_i in train_doc_indices:
-            ranks: list[int] = train_candidate_entities[doc_i][
+            ranks: list[float] = train_candidate_entities[doc_i][
                 "original_gold_entity_rank_list"
             ]
             for m_i in range(len(train_documents[doc_i]["mentions"])):
-                rank = ranks[m_i]
+                rank: float = ranks[m_i]
                 train_doc_index_and_mention_index_tuples.append((doc_i, m_i, rank))
 
         # Sort the tuples based on their ranks in descending order
@@ -407,20 +410,20 @@ class BlinkCrossEncoderTrainer:
 
         # Limit the training instances to MAX_TRAINING_INSTANCES
         if max_training_instances is not None:
-            n_prev_instances = len(train_doc_index_and_mention_index_tuples)
+            n_prev_instances: int = len(train_doc_index_and_mention_index_tuples)
             train_doc_index_and_mention_index_tuples = (
                 train_doc_index_and_mention_index_tuples[
                     :max_training_instances
                 ]
             )
-            n_new_instances = len(train_doc_index_and_mention_index_tuples)
+            n_new_instances: int = len(train_doc_index_and_mention_index_tuples)
             if n_prev_instances != n_new_instances:
                 logger.info("Removed training mentions where the gold entity appears at a lower rank among the candidates")
                 logger.info(f"{n_prev_instances} -> {n_new_instances} mentions")
 
-        n_train = len(train_doc_index_and_mention_index_tuples)
-        total_update_steps = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
-        warmup_steps = int(total_update_steps * warmup_ratio)
+        n_train: int = len(train_doc_index_and_mention_index_tuples)
+        total_update_steps: int = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
+        warmup_steps: int = int(total_update_steps * warmup_ratio)
 
         logger.info("Number of training mentions: %d" % n_train)
         logger.info("Number of epochs: %d" % max_epoch)
@@ -429,28 +432,28 @@ class BlinkCrossEncoderTrainer:
         logger.info("Total update steps: %d" % total_update_steps)
         logger.info("Warmup steps: %d" % warmup_steps)
 
-        optimizer = get_optimizer2(
+        optimizer: torch.optim.Optimizer = get_optimizer2(
             model=reranker.model,
             bert_learning_rate=bert_learning_rate,
             task_learning_rate=task_learning_rate,
             adam_eps=adam_eps,
         )
-        scheduler = get_scheduler2(
+        scheduler: torch.optim.lr_scheduler.LambdaLR = get_scheduler2(
             optimizer=optimizer,
             total_update_steps=total_update_steps,
             warmup_steps=warmup_steps
         )
 
-        writer_train = jsonlines.Writer(
+        writer_train: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["train_losses_path"], "w"),
             flush=True
         )
-        writer_dev = jsonlines.Writer(
+        writer_dev: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["dev_evals_path"], "w"),
             flush=True
         )
 
-        bestscore_holder = BestScoreHolder(scale=1.0)
+        bestscore_holder: BestScoreHolder = BestScoreHolder(scale=1.0)
         bestscore_holder.init()
 
         ##################
@@ -458,7 +461,7 @@ class BlinkCrossEncoderTrainer:
         ##################
 
         # Evaluate the reranker
-        scores = self.evaluate(
+        scores: dict[str, Any] | None = self.evaluate(
             reranker=reranker,
             documents=dev_documents,
             candidate_entities=dev_candidate_entities,
@@ -484,21 +487,23 @@ class BlinkCrossEncoderTrainer:
         # Training Loop
         ##################
 
+        bert_param: list[Parameter]
+        task_param: list[Parameter]
         bert_param, task_param = reranker.model.get_params()
         reranker.model.zero_grad()
-        step = 0
-        batch_i = 0
+        step: int = 0
+        batch_i: int = 0
 
         # Variables for reporting
-        loss_accum = 0.0
-        acc_accum = 0.0
-        accum_count = 0
+        loss_accum: float = 0.0
+        acc_accum: float = 0.0
+        accum_count: int = 0
 
-        progress_bar = tqdm(total=total_update_steps, desc="training steps")
+        progress_bar: tqdm = tqdm(total=total_update_steps, desc="training steps")
 
         for epoch in range(1, max_epoch + 1):
 
-            perm = np.random.permutation(n_train)
+            perm: np.ndarray = np.random.permutation(n_train)
 
             for instance_i in range(0, n_train, batch_size):
 
@@ -509,19 +514,21 @@ class BlinkCrossEncoderTrainer:
                 batch_i += 1
 
                 # Initialize loss
-                batch_loss = 0.0
-                batch_acc = 0.0
-                actual_batchsize = 0
+                batch_loss: float | torch.Tensor = 0.0
+                batch_acc: float = 0.0
+                actual_batchsize: int | float = 0
 
                 for (doc_i, mention_index, _) in (
                     train_doc_index_and_mention_index_tuples[
                         perm[instance_i : instance_i + batch_size]
                     ]
                 ):
-                    doc_i = int(doc_i)
-                    mention_index = int(mention_index)
+                    doc_i: int = int(doc_i)
+                    mention_index: int = int(mention_index)
 
                     # Forward and compute loss
+                    one_loss: torch.Tensor
+                    one_acc: float
                     one_loss, one_acc = reranker.compute_loss(
                         document=train_documents[doc_i],
                         candidate_entities_for_doc=train_candidate_entities[doc_i],
@@ -589,7 +596,7 @@ class BlinkCrossEncoderTrainer:
                     # Report
                     ##################
 
-                    report = {
+                    report: dict[str, Any] = {
                         "step": step,
                         "epoch": epoch,
                         "step_progress": "%d/%d" % (step, total_update_steps),
@@ -637,7 +644,7 @@ class BlinkCrossEncoderTrainer:
                     logger.info(utils.pretty_format_dict(scores))
 
                     # Update the best validation score
-                    did_update = bestscore_holder.compare_scores(
+                    did_update: bool = bestscore_holder.compare_scores(
                         scores["inkb_accuracy"]["accuracy"],
                         epoch
                     )
@@ -682,7 +689,7 @@ class BlinkCrossEncoderTrainer:
             total=len(documents),
             desc="reranking steps"
         ):
-            result_document = reranker.rerank(
+            result_document: Document = reranker.rerank(
                 document=document,
                 candidate_entities_for_doc=candidate_entities_for_doc
             )
@@ -695,7 +702,7 @@ class BlinkCrossEncoderTrainer:
             return
 
         # Calculate the evaluation scores
-        scores = evaluation.ed.accuracy(
+        scores: dict[str, Any] = evaluation.ed.accuracy(
             pred_path=self.paths[f"{split}_pred_path"],
             gold_path=self.paths[f"{split}_gold_path"],
             inkb=True
@@ -732,52 +739,45 @@ class BlinkCrossEncoderModel(nn.Module):
 
     def __init__(
         self,
-        bert_pretrained_model_name_or_path,
-        max_seg_len,
-        entity_dict,
-        mention_context_length,
+        bert_pretrained_model_name_or_path: str,
+        max_seg_len: int,
+        entity_dict: dict[str, EntityPage],
+        mention_context_length: int,
         device: str = "cuda",
-    ):
-        """
-        Parameters
-        ----------
-        bert_pretrained_model_name_or_path : str
-        max_seg_len : int
-        entity_dict : dict[str, EntityPage]
-        mention_context_length : int
-        device : str
-        """
+    ) -> None:
         super().__init__()
 
         ########################
         # Hyper parameters
         ########################
 
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.entity_dict = entity_dict
-        self.mention_context_length = mention_context_length
-        self.device = device
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.entity_dict: dict[str, EntityPage] = entity_dict
+        self.mention_context_length: int = mention_context_length
+        self.device: str = device
 
         ########################
         # Components
         ########################
 
         # BERT, tokenizer
+        self.bert: PreTrainedModel
+        self.tokenizer: PreTrainedTokenizer
         self.bert, self.tokenizer = self._initialize_bert_and_tokenizer(
             pretrained_model_name_or_path=self.bert_pretrained_model_name_or_path
         )
 
         # Dimensionality
-        self.hidden_dim = self.bert.config.hidden_size
+        self.hidden_dim: int = self.bert.config.hidden_size
 
-        self.linear = nn.Linear(self.hidden_dim, 1)
+        self.linear: nn.Linear = nn.Linear(self.hidden_dim, 1)
 
         ######
         # Preprocessor
         ######
 
-        self.preprocessor = BlinkCrossEncoderPreprocessor(
+        self.preprocessor: BlinkCrossEncoderPreprocessor = BlinkCrossEncoderPreprocessor(
             tokenizer=self.tokenizer,
             max_seg_len=self.max_seg_len,
             entity_dict=self.entity_dict,
@@ -788,23 +788,17 @@ class BlinkCrossEncoderModel(nn.Module):
         # Loss Function
         ######
 
-        self.loss_function = nn.CrossEntropyLoss(reduction="none")
+        self.loss_function: nn.CrossEntropyLoss = nn.CrossEntropyLoss(reduction="none")
 
-    def _initialize_bert_and_tokenizer(self, pretrained_model_name_or_path):
-        """
-        Parameters
-        ----------
-        pretrained_model_name_or_path : str
-
-        Returns
-        -------
-        tuple[AutoModel, AutoTokenizer]
-        """
-        bert = AutoModel.from_pretrained(
+    def _initialize_bert_and_tokenizer(
+        self,
+        pretrained_model_name_or_path: str
+    ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
+        bert: PreTrainedModel = AutoModel.from_pretrained(
             pretrained_model_name_or_path,
             return_dict=True
         )
-        tokenizer = AutoTokenizer.from_pretrained(
+        tokenizer: PreTrainedTokenizer = AutoTokenizer.from_pretrained(
             pretrained_model_name_or_path,
             additional_special_tokens=None
         )
@@ -814,21 +808,16 @@ class BlinkCrossEncoderModel(nn.Module):
     # For optimization
     ########################
 
-    def get_params(self, named=False):
-        """
-        Parameters
-        ----------
-        named : bool
-            by default False
-
-        Returns
-        -------
-        tuple[list[tuple[str, Any]], list[tuple[str, Any]]]
-        """
+    def get_params(self, named: bool = False) -> tuple[
+        list[Parameter | tuple[str, Parameter]],
+        list[Parameter | tuple[str, Parameter]]
+    ]:
+        bert_based_param: list[Parameter | tuple[str, Parameter]]
+        task_param: list[Parameter | tuple[str, Parameter]]
         bert_based_param, task_param = [], []
         for name, param in self.named_parameters():
             if name.startswith('bert'):
-                to_add = (name, param) if named else param
+                to_add: Parameter | tuple[str, Parameter] = (name, param) if named else param
                 bert_based_param.append(to_add)
             else:
                 to_add = (name, param) if named else param
@@ -841,41 +830,18 @@ class BlinkCrossEncoderModel(nn.Module):
 
     def preprocess(
         self,
-        document,
-        candidate_entities_for_doc,
-        max_n_candidates=None
-    ):
-        """
-        Parameters
-        ----------
-        document : Document
-        candidate_entities_for_doc : dict[str, str | list[list[CandEntKeyInfo]]]
-        max_n_candidates : int | None
-            by default None
-
-        Returns
-        -------
-        dict[str, Any]
-        """
+        document: Document,
+        candidate_entities_for_doc: CandidateEntitiesForDocument,
+        max_n_candidates: int | None = None
+    ) -> dict[str, Any]:
         return self.preprocessor.preprocess(
             document=document,
             candidate_entities_for_doc=candidate_entities_for_doc,
             max_n_candidates=max_n_candidates
         )
 
-    def tensorize(self, preprocessed_data, mention_index, compute_loss):
-        """
-        Parameters
-        ----------
-        preprocessed_data : dict[str, Any]
-        mention_index : int
-        compute_loss : bool
-
-        Returns
-        -------
-        dict[str, Any]
-        """
-        model_input = {}
+    def tensorize(self, preprocessed_data: dict[str, Any], mention_index: int, compute_loss: bool) -> dict[str, Any]:
+        model_input: dict[str, Any] = {}
 
         model_input["compute_loss"] = compute_loss
 
@@ -915,32 +881,23 @@ class BlinkCrossEncoderModel(nn.Module):
 
     def forward(
         self,
-        segments_id,
-        segments_mask,
-        segments_token_type_id,
-        compute_loss,
-        gold_candidate_entity_indices=None
-    ):
+        segments_id: torch.Tensor,
+        segments_mask: torch.Tensor,
+        segments_token_type_id: torch.Tensor,
+        compute_loss: bool,
+        gold_candidate_entity_indices: torch.Tensor | None = None
+    ) -> ModelOutput:
         """
-        Parameters
+        Shapes
         ----------
-        segments_id : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-        segments_mask : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-        segments_token_type_id : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-        compute_loss : bool
-        gold_candidate_entity_indices : torch.Tensor | None
-            shape of (1,); by default None
-
-        Returns
-        -------
-        ModelOutput
+        segments_id : (n_candidates, max_seg_len)
+        segments_mask : (n_candidates, max_seg_len)
+        segments_token_type_id : (n_candidates, max_seg_len)
+        gold_candidate_entity_indices : (1,)
         """
         # Encode tokens by BERT
         # (n_candidates, max_seg_len, hidden_dim)
-        segments_vec = self.encode_tokens(
+        segments_vec: torch.Tensor = self.encode_tokens(
             segments_id=segments_id,
             segments_mask=segments_mask,
             segments_token_type_id=segments_token_type_id
@@ -948,11 +905,11 @@ class BlinkCrossEncoderModel(nn.Module):
 
         # Get [CLS] vectors
         # (n_candidates, hidden_dim)
-        candidate_entity_vectors = segments_vec[:, 0, :]
+        candidate_entity_vectors: torch.Tensor = segments_vec[:, 0, :]
 
         # Compute logits by a linear layer
         # (n_candidates, 1)
-        logits = self.linear(candidate_entity_vectors)
+        logits: torch.Tensor = self.linear(candidate_entity_vectors)
         # (1, n_candidates)
         logits = logits.unsqueeze(0).squeeze(-1)
 
@@ -963,14 +920,14 @@ class BlinkCrossEncoderModel(nn.Module):
 
         # Compute loss (summed over mentions)
         # (1,)
-        loss = self.loss_function(logits, gold_candidate_entity_indices)
+        loss: torch.Tensor = self.loss_function(logits, gold_candidate_entity_indices)
         loss = loss.sum() # Scalar
 
         # Compute accuracy
         # (1,)
-        pred_candidate_entity_indices = torch.argmax(logits, dim=1)
+        pred_candidate_entity_indices: torch.Tensor = torch.argmax(logits, dim=1)
         # (1,)
-        acc = (
+        acc: torch.Tensor | float = (
             pred_candidate_entity_indices == gold_candidate_entity_indices
         ).to(torch.float)
         acc = acc.sum().item() # Scalar
@@ -985,23 +942,21 @@ class BlinkCrossEncoderModel(nn.Module):
     # Subfunctions
     ################
 
-    def encode_tokens(self, segments_id, segments_mask, segments_token_type_id):
+    def encode_tokens(
+        self,
+        segments_id: torch.Tensor,
+        segments_mask: torch.Tensor,
+        segments_token_type_id: torch.Tensor
+    ) -> torch.Tensor:
         """
-        Parameters
+        Shapes
         ----------
-        segments_id : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-        segments_mask : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-        segments_token_type_id : torch.Tensor
-            shape of (n_candidates, max_seg_len)
-
-        Returns
-        -------
-        torch.Tensor
-            shape of (n_candidates, max_seg_len, hidden_dim)
+        segments_id : (n_candidates, max_seg_len)
+        segments_mask : (n_candidates, max_seg_len)
+        segments_token_type_id : (n_candidates, max_seg_len)
+        Output : (n_candidates, max_seg_len, hidden_dim)
         """
-        bert_output = self.bert(
+        bert_output: ModelOutput = self.bert(
             input_ids=segments_id,
             attention_mask=segments_mask,
             token_type_ids=segments_token_type_id,
@@ -1009,7 +964,7 @@ class BlinkCrossEncoderModel(nn.Module):
             output_hidden_states=False
         )
         # (n_candidates, max_seg_len, hidden_dim)
-        segments_vec = bert_output["last_hidden_state"]
+        segments_vec: torch.Tensor = bert_output["last_hidden_state"]
         return segments_vec
 
 
@@ -1017,46 +972,27 @@ class BlinkCrossEncoderPreprocessor:
 
     def __init__(
         self,
-        tokenizer,
-        max_seg_len,
-        entity_dict,
-        mention_context_length
-    ):
-        """
-        Parameters
-        ----------
-        tokenizer : PreTrainedTokenizer
-        max_seg_len : int
-        entity_dict: dict[str, EntityPage]
-        mention_context_length : int
-        """
-        self.tokenizer = tokenizer
-        self.max_seg_len = max_seg_len
-        self.entity_dict = entity_dict
-        self.mention_context_length = mention_context_length
+        tokenizer: PreTrainedTokenizer,
+        max_seg_len: int,
+        entity_dict: dict[str, EntityPage],
+        mention_context_length: int
+    ) -> None:
+        self.tokenizer: PreTrainedTokenizer = tokenizer
+        self.max_seg_len: int = max_seg_len
+        self.entity_dict: dict[str, EntityPage] = entity_dict
+        self.mention_context_length: int = mention_context_length
 
-        self.special_mention_begin_marker = "*"
-        self.special_mention_end_marker = "*"
-        self.special_entity_sep_marker = ":"
+        self.special_mention_begin_marker: str = "*"
+        self.special_mention_end_marker: str = "*"
+        self.special_entity_sep_marker: str = ":"
 
     def preprocess(
         self,
-        document,
-        candidate_entities_for_doc,
-        max_n_candidates=None):
-        """
-        Parameters
-        ----------
-        document : Document
-        candidate_entiteis : dict[str, str | list[list[CandEntKeyInfo]]]
-        max_n_candidates : int | None
-            by default None
-
-        Returns
-        -------
-        dict[str, Any]
-        """
-        preprocessed_data = OrderedDict()
+        document: Document,
+        candidate_entities_for_doc: CandidateEntitiesForDocument,
+        max_n_candidates: int | None = None
+    ) -> dict[str, Any]:
+        preprocessed_data: dict[str, Any] = OrderedDict()
 
         #####
         # doc_key: str
@@ -1067,15 +1003,15 @@ class BlinkCrossEncoderPreprocessor:
 
         preprocessed_data["doc_key"] = document["doc_key"]
 
-        sentences = [s.split() for s in document["sentences"]]
+        sentences: list[list[str]] = [s.split() for s in document["sentences"]]
         preprocessed_data["sentences"] = sentences
 
         if "entity_id" in document["mentions"][0]:
-            with_supervision = True
+            with_supervision: bool = True
         else:
             with_supervision = False
         if with_supervision:
-            mentions = [
+            mentions: list[MentionTuple] = [
                 MentionTuple(
                     tuple(m["span"]),
                     m["name"],
@@ -1097,7 +1033,7 @@ class BlinkCrossEncoderPreprocessor:
         preprocessed_data["mentions"] = mentions
 
         if with_supervision:
-            entities = [
+            entities: list[EntityTuple] = [
                 EntityTuple(
                     e["mention_indices"],
                     e["entity_type"],
@@ -1110,24 +1046,26 @@ class BlinkCrossEncoderPreprocessor:
         #####
         # mention_index_to_sentence_index: list[int]
         # sentence_index_to_mention_indices: list[list[int]]
-        # mention_index_to_entity_index: list[int]
+        # mention_index_to_entity_index: list[int | None]
         #####
 
         # Mention index to sentence index
-        token_index_to_sent_index = [] # list[int]
+        token_index_to_sent_index: list[int] = [] # list[int]
         for sent_i, sent in enumerate(sentences):
             token_index_to_sent_index.extend([sent_i for _ in range(len(sent))])
-        mention_index_to_sentence_index = [] # list[int]
+        mention_index_to_sentence_index: list[int] = [] # list[int]
         for mention in mentions:
+            begin_token_index: int
+            end_token_index: int
             (begin_token_index, end_token_index) = mention.span
-            sentence_index = token_index_to_sent_index[begin_token_index]
+            sentence_index: int = token_index_to_sent_index[begin_token_index]
             assert token_index_to_sent_index[end_token_index] == sentence_index
             mention_index_to_sentence_index.append(sentence_index)
         preprocessed_data["mention_index_to_sentence_index"] \
             = mention_index_to_sentence_index
 
         # Sentence index to mention indices
-        sentence_index_to_mention_indices = [None] * len(sentences)
+        sentence_index_to_mention_indices: list[list[int] | None] = [None] * len(sentences)
         for mention_i, sent_i in enumerate(mention_index_to_sentence_index):
             if sentence_index_to_mention_indices[sent_i] is None:
                 sentence_index_to_mention_indices[sent_i] = [mention_i]
@@ -1143,7 +1081,7 @@ class BlinkCrossEncoderPreprocessor:
             # Mention index to entity index
             # NOTE: Although a single mention may belong to multiple entities,
             #       we assign only one entity index to each mention
-            mention_index_to_entity_index = [None] * len(mentions)
+            mention_index_to_entity_index: list[int | None] = [None] * len(mentions)
             for entity_i, entity in enumerate(entities):
                 for mention_i in entity.mention_indices:
                     mention_index_to_entity_index[mention_i] = entity_i
@@ -1157,14 +1095,18 @@ class BlinkCrossEncoderPreprocessor:
         # segments_mask: list[list[int]]
         #####
 
-        mention_index_to_bert_input = [] # list[dict[str, Any]]
+        mention_index_to_bert_input: list[dict[str, Any]] = [] # list[dict[str, Any]]
         # list[list[CandEntKeyInfo]]
-        cands_for_mentions = candidate_entities_for_doc["candidate_entities"]
+        cands_for_mentions: list[list[CandEntKeyInfo]] = candidate_entities_for_doc["candidate_entities"]
         for mention_index in range(len(document["mentions"])):
             # list[CandEntKeyInfo]
-            cands_for_mention = cands_for_mentions[mention_index]
+            cands_for_mention: list[CandEntKeyInfo] = cands_for_mentions[mention_index]
             if max_n_candidates is not None:
                 cands_for_mention = cands_for_mention[:max_n_candidates]
+            segments: list[list[str]]
+            segments_id: list[list[int]]
+            segments_mask: list[list[int]]
+            segments_token_type_id: list[list[int]]
             (
                 segments,
                 segments_id,
@@ -1175,7 +1117,7 @@ class BlinkCrossEncoderPreprocessor:
                 mention=mentions[mention_index],
                 candidate_entities_for_mention=cands_for_mention
             )
-            bert_input = {}
+            bert_input: dict[str, Any] = {}
             bert_input["segments"] = segments
             bert_input["segments_id"] = segments_id
             bert_input["segments_mask"] = segments_mask
@@ -1192,35 +1134,31 @@ class BlinkCrossEncoderPreprocessor:
 
     def tokenize_and_split(
         self,
-        sentences,
-        mention,
-        candidate_entities_for_mention
-    ):
-        """
-        Parameters
-        ----------
-        sentences: list[list[str]]
-        mention: MentionTuple
+        sentences: list[list[str]],
+        mention: MentionTuple,
         candidate_entities_for_mention: list[CandEntKeyInfo]
-
-        Returns
-        -------
-        tuple[list[list[str]], list[list[int]], list[list[int]], list[list[int]]]
-        """
+    ) -> tuple[
+        list[list[str]],
+        list[list[int]],
+        list[list[int]],
+        list[list[int]]
+    ]:
         # Make mention-side sequence
-        words = utils.flatten_lists(sentences) # list[str]
+        words: list[str] = utils.flatten_lists(sentences) # list[str]
+        begin_i: int
+        end_i: int
         begin_i, end_i = mention.span
-        left_context = " ".join(
+        left_context: str = " ".join(
             words[begin_i - self.mention_context_length : begin_i]
         )
-        mention_string = " ".join(
+        mention_string: str = " ".join(
             words[begin_i : end_i + 1]
         )
-        right_context = " ".join(
+        right_context: str = " ".join(
             words[end_i + 1 : end_i + 1 + self.mention_context_length]
         )
         # "<left context> * <mention> * <right context>"
-        mention_seq = " ".join([
+        mention_seq: str = " ".join([
             left_context,
             self.special_mention_begin_marker,
             mention_string,
@@ -1228,15 +1166,15 @@ class BlinkCrossEncoderPreprocessor:
             right_context
         ])
         # Make entity-side sequence
-        entity_seqs = [] # list[str]
+        entity_seqs: list[str] = [] # list[str]
         for cand in candidate_entities_for_mention:
-            entity_id = cand["entity_id"]
-            epage = self.entity_dict[entity_id]
-            canonical_name = epage["canonical_name"]
+            entity_id: str = cand["entity_id"]
+            epage: EntityPage = self.entity_dict[entity_id]
+            canonical_name: str = epage["canonical_name"]
             # synonyms = epage["synonyms"]
-            description = epage["description"]
+            description: str = epage["description"]
             # "<canonical name> : <description>"
-            entity_seq = " ".join([
+            entity_seq: str = " ".join([
                 canonical_name,
                 self.special_entity_sep_marker,
                 description
@@ -1244,7 +1182,7 @@ class BlinkCrossEncoderPreprocessor:
             entity_seqs.append(entity_seq)
         # Combine and tokenize the sequences
         # [CLS] <left context> * <mention> * <right context> [SEP] <canonical name> : <description> [SEP]
-        inputs = self.tokenizer(
+        inputs: BatchEncoding = self.tokenizer(
             [mention_seq] * len(entity_seqs),
             entity_seqs,
             max_length=self.max_seg_len,
@@ -1252,13 +1190,13 @@ class BlinkCrossEncoderPreprocessor:
             truncation="only_second",
             return_overflowing_tokens=False # NOTE
         )
-        segments_id = inputs["input_ids"] # list[list[int]]
-        segments = [
+        segments_id: list[list[int]] = inputs["input_ids"] # list[list[int]]
+        segments: list[list[str]] = [
             self.tokenizer.convert_ids_to_tokens(seg)
             for seg in inputs["input_ids"]
         ] # list[list[str]]
-        segments_mask = inputs["attention_mask"] # list[list[int]]
-        segments_token_type_id = inputs["token_type_ids"] # list[list[int]]
+        segments_mask: list[list[int]] = inputs["attention_mask"] # list[list[int]]
+        segments_token_type_id: list[list[int]] = inputs["token_type_ids"] # list[list[int]]
         return (
             segments,
             segments_id,

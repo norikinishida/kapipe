@@ -160,6 +160,8 @@ class TripleExtractionPipeline:
             for document in tqdm(
                 documents_with_mentions, desc="Retrieving candidate entities"
             ):
+                document_with_candidates: Document
+                candidate_entities_for_doc: CandidateEntitiesForDocument
                 document_with_candidates, candidate_entities_for_doc = (
                     self.ed_retrieval.search(
                         document=document,

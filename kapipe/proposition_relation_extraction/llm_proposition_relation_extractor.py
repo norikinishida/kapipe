@@ -11,7 +11,7 @@ from ..llms import BaseLLM, OpenAILLM
 from .base import BasePropositionRelationExtractor
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
@@ -27,12 +27,12 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
         use_timestamp: bool = False,
     ) -> None:
 
-        self.model = model
-        self.prompt_template_name_or_path = prompt_template_name_or_path
-        self.use_timestamp = use_timestamp
+        self.model: BaseLLM = model
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
+        self.use_timestamp: bool = use_timestamp
 
         # Load the prompt template for proposition relation extraction
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name=(
                 "kapipe.proposition_relation_extraction.prompt_templates"
@@ -63,16 +63,16 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
                 self.model.llm.eval()
 
             # Generate the prompt
-            prompt = self.generate_prompt(
+            prompt: str = self.generate_prompt(
                 head_proposition=head_proposition,
                 tail_propositions=tail_propositions,
             )
 
             # Generate the response
-            generated_text = self.model.generate(prompt)
+            generated_text: str = self.model.generate(prompt)
 
             # Parse the generated response into proposition relation records
-            triples = self.parse(
+            triples: list[dict[str, Any]] = self.parse(
                 head_proposition=head_proposition,
                 tail_propositions=tail_propositions,
                 generated_text=generated_text,
@@ -88,21 +88,21 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
         """Generate a prompt from a head proposition and tail propositions."""
 
         # Verbalize the head proposition
-        head_text = self.textualize_proposition(
+        head_text: str = self.textualize_proposition(
             proposition=head_proposition,
         )
 
         # Verbalize candidate tails while preserving their input order
         tail_lines: list[str] = []
         for tail_i, tail_proposition in enumerate(tail_propositions):
-            tail_text = self.textualize_proposition(
+            tail_text: str = self.textualize_proposition(
                 proposition=tail_proposition,
             )
             tail_lines.append(f"- {tail_i}: {tail_text}")
-        object_list = "\n".join(tail_lines)
+        object_list: str = "\n".join(tail_lines)
 
         # Fill the prompt template with the verbalized propositions
-        prompt = self.prompt_template.format(
+        prompt: str = self.prompt_template.format(
             subject=head_text,
             object_list=object_list,
         )
@@ -117,8 +117,8 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
 
         # Include the timestamp only when temporal information is requested
         if self.use_timestamp:
-            timestamp = proposition["timestamp"].strip()
-            text = proposition["text"].strip()
+            timestamp: str = proposition["timestamp"].strip()
+            text: str = proposition["text"].strip()
             return f"[As of {timestamp}] {text}"
 
         # Use only the required Passage text by default
@@ -133,7 +133,7 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
         """Parse the generated text into proposition relation records."""
 
         # Parse the generated response as a JSON array
-        output = utils.safe_json_loads(
+        output: list[dict[str, Any]] = utils.safe_json_loads(
             generated_text=generated_text,
             fallback=[],
             list_type=True,
@@ -151,7 +151,7 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
                 continue
 
             # Skip entries that do not contain all required keys
-            required_keys = {"object_index", "relation", "explanation"}
+            required_keys: set[str] = {"object_index", "relation", "explanation"}
             if not required_keys.issubset(entry.keys()):
                 logger.warning(
                     "Skipped a proposition relation with missing fields: %s",
@@ -160,7 +160,7 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
                 continue
 
             # Skip entries with an invalid object_index
-            tail_index = entry["object_index"]
+            tail_index: int = entry["object_index"]
             if isinstance(tail_index, bool) or not isinstance(tail_index, int):
                 logger.warning(
                     "Skipped a proposition relation with a non-integer "
@@ -180,10 +180,10 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
                 continue
 
             # Retrieve the tail proposition corresponding to the validated index
-            tail_proposition = tail_propositions[tail_index]
+            tail_proposition: Passage = tail_propositions[tail_index]
 
             # Skip entries with a non-string relation label
-            relation_label = entry["relation"]
+            relation_label: str = entry["relation"]
             if not isinstance(relation_label, str):
                 logger.warning(
                     "Skipped a proposition relation with a non-string label: %s",
@@ -193,7 +193,7 @@ class LLMPropositionRelationExtractor(BasePropositionRelationExtractor):
             relation_label = relation_label.strip()
 
             # Skip entries with a non-string explanation
-            explanation = entry["explanation"]
+            explanation: str = entry["explanation"]
             if not isinstance(explanation, str):
                 logger.warning(
                     "Skipped a proposition relation with a non-string "

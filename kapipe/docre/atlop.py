@@ -32,7 +32,7 @@ from ..utils import BestScoreHolder
 from .base import BaseDocRE
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class ATLOP(BaseDocRE):
@@ -48,14 +48,14 @@ class ATLOP(BaseDocRE):
     ) -> "ATLOP":
 
         # Resolve the public identifier to the corresponding local snapshot
-        snapshot_path = resolve_snapshot_path(
+        snapshot_path: str = resolve_snapshot_path(
             component_name="docre",
             method_name="atlop",
             identifier=identifier,
         )
 
         # Load the extractor from the resolved snapshot
-        extractor = cls.from_snapshot(
+        extractor: ATLOP = cls.from_snapshot(
             snapshot_path=snapshot_path,
             device=device,
         )
@@ -73,9 +73,9 @@ class ATLOP(BaseDocRE):
     ) -> "ATLOP":
 
         # Define the default paths for the resources in the snapshot
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/relations.vocab.txt"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/relations.vocab.txt"
 
         # Load the component configuration
         component_config: dict[str, Any] = utils.read_json(component_config_path)
@@ -83,7 +83,7 @@ class ATLOP(BaseDocRE):
         logger.info(utils.pretty_format_dict(component_config))
 
         # Initialize the extractor from explicit snapshot resources
-        extractor = cls(
+        extractor: ATLOP = cls(
             # Internal
             **component_config,
             vocab_relation=vocab_path,
@@ -124,35 +124,35 @@ class ATLOP(BaseDocRE):
         # Optional
         device: str = "cuda",
         **unused_kwargs: object,
-    ):
+    ) -> None:
         logger.info("########## ATLOP Initialization Starts ##########")
 
-        self.model_name = model_name
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.token_embedding_method = token_embedding_method
-        self.entity_pooling_method = entity_pooling_method
-        self.use_localized_context_pooling = use_localized_context_pooling
-        self.bilinear_block_size = bilinear_block_size
-        self.loss_function_name = loss_function_name
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
-        self.top_k_labels = top_k_labels
+        self.model_name: str = model_name
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.token_embedding_method: str = token_embedding_method
+        self.entity_pooling_method: str = entity_pooling_method
+        self.use_localized_context_pooling: bool = use_localized_context_pooling
+        self.bilinear_block_size: int = bilinear_block_size
+        self.loss_function_name: str = loss_function_name
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
+        self.top_k_labels: int = top_k_labels
 
         # Load the relation vocabulary
         if isinstance(vocab_relation, str):
-            vocab_path = vocab_relation
+            vocab_path: str = vocab_relation
             vocab_relation = utils.read_vocab(vocab_path)
             logger.info(f"Loaded relation type vocabulary from {vocab_path}")
-        self.vocab_relation = vocab_relation
-        self.ivocab_relation = {
+        self.vocab_relation: dict[str, int] = vocab_relation
+        self.ivocab_relation: dict[int, str] = {
             relation_id: relation
             for relation, relation_id in self.vocab_relation.items()
         }
 
         # Initialize the model
         if self.model_name == "atlop_model":
-            self.model = ATLOPModel(
+            self.model: ATLOPModel = ATLOPModel(
                 bert_pretrained_model_name_or_path=(
                     self.bert_pretrained_model_name_or_path
                 ),
@@ -180,9 +180,9 @@ class ATLOP(BaseDocRE):
     def save(self, snapshot_path: str, model_only: bool = False) -> None:
         """Save the model, configuration, and relation vocabulary."""
 
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/relations.vocab.txt"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/relations.vocab.txt"
 
         component_config: dict[str, Any] = {
             "model_name": self.model_name,
@@ -214,23 +214,23 @@ class ATLOP(BaseDocRE):
     def compute_loss(
         self,
         document: Document
-    ) -> tuple[torch.Tensor, torch.Tensor, int, int]:
+    ) -> tuple[torch.Tensor, float, int, int]:
         """Compute the loss for a single document."""
 
         # Switch to training mode
         self.model.train()
 
         # Preprocess the document
-        preprocessed_data = self.model.preprocess(document=document)
+        preprocessed_data: dict[str, Any] = self.model.preprocess(document=document)
 
         # Tensorize the preprocessed data
-        model_input = self.model.tensorize(
+        model_input: dict[str, Any] = self.model.tensorize(
             preprocessed_data=preprocessed_data,
             compute_loss=True
         )
 
         # Forward pass through the model
-        model_output = self.model.forward(**model_input)
+        model_output: ModelOutput = self.model.forward(**model_input)
 
         return (
             model_output.loss,
@@ -246,7 +246,7 @@ class ATLOP(BaseDocRE):
             self.model.eval()
 
             # Preprocess the document
-            preprocessed_data = self.model.preprocess(document=document)
+            preprocessed_data: dict[str, Any] = self.model.preprocess(document=document)
 
             # Return no triple if head or tail entity is missing
             if (
@@ -254,22 +254,22 @@ class ATLOP(BaseDocRE):
                 or
                 len(preprocessed_data["pair_tail_entity_indices"]) == 0
             ):
-                result_document = copy.deepcopy(document)
+                result_document: Document = copy.deepcopy(document)
                 result_document["relations"] = []
                 return result_document
 
             # Tensorize the preprocessed data
-            model_input = self.model.tensorize(
+            model_input: dict[str, Any] = self.model.tensorize(
                 preprocessed_data=preprocessed_data,
                 compute_loss=False
             )
 
             # Forward pass through the model
-            model_output = self.model.forward(**model_input)
-            logits = model_output.logits # (n_entity_pairs, n_relations)
+            model_output: ModelOutput = self.model.forward(**model_input)
+            logits: torch.Tensor = model_output.logits # (n_entity_pairs, n_relations)
 
             # Structurize the logits into triples
-            triples = self.structurize(
+            triples: list[Triple] = self.structurize(
                 pair_head_entity_indices=preprocessed_data["pair_head_entity_indices"],
                 pair_tail_entity_indices=preprocessed_data["pair_tail_entity_indices"],
                 logits=logits
@@ -293,7 +293,7 @@ class ATLOP(BaseDocRE):
 
         # Get predicted relation labels (indices)
         # (n_entity_pairs, n_relations)
-        pair_pred_relation_labels = self.model.loss_function.get_labels(
+        pair_pred_relation_labels: np.ndarray = self.model.loss_function.get_labels(
             logits=logits,
             top_k=self.top_k_labels
         ).cpu().numpy()
@@ -308,11 +308,11 @@ class ATLOP(BaseDocRE):
                 continue
 
             # Find positive (i.e., non-zero) relation labels (indices)
-            rel_indices = np.nonzero(rel_indicators)[0].tolist()
+            rel_indices: list[int] = np.nonzero(rel_indicators)[0].tolist()
             for rel_i in rel_indices:
                 if rel_i != 0:
                     # Convert relation index to relation name
-                    rel = self.ivocab_relation[rel_i]
+                    rel: str = self.ivocab_relation[rel_i]
 
                     # Add a new triple
                     triples.append({
@@ -335,12 +335,12 @@ class ATLOPTrainer:
     Handles training loop, evaluation, model saving, and early stopping.
     """
 
-    def __init__(self, base_output_path: str):
-        self.base_output_path = base_output_path
-        self.paths = self.get_paths()
+    def __init__(self, base_output_path: str) -> None:
+        self.base_output_path: str = base_output_path
+        self.paths: dict[str, str] = self.get_paths()
 
     def get_paths(self) -> dict[str, str]:
-        base = self.base_output_path
+        base: str = self.base_output_path
         return {
             # config, vocab, model
             "snapshot_path": base,
@@ -370,7 +370,7 @@ class ATLOPTrainer:
             if not os.path.exists(self.paths["gold_train_triples_path"]):
                 gold_train_triples: list[tuple[str, str, str]] = []
                 for document in tqdm(documents, desc="Generating gold training triples"):
-                    entity_index_to_mention_names = {
+                    entity_index_to_mention_names: dict[int, list[str]] = {
                         e_i: [
                             document["mentions"][m_i]["name"]
                             for m_i in e["mention_indices"]
@@ -378,13 +378,13 @@ class ATLOPTrainer:
                         for e_i, e in enumerate(document["entities"])
                     }
                     for triple in document["relations"]:
-                        arg1_entity_i = triple["arg1"]
-                        rel = triple["relation"]
-                        arg2_entity_i = triple["arg2"]
-                        arg1_mention_names = entity_index_to_mention_names[
+                        arg1_entity_i: int = triple["arg1"]
+                        rel: str = triple["relation"]
+                        arg2_entity_i: int = triple["arg2"]
+                        arg1_mention_names: list[str] = entity_index_to_mention_names[
                             arg1_entity_i
                         ]
-                        arg2_mention_names = entity_index_to_mention_names[
+                        arg2_mention_names: list[str] = entity_index_to_mention_names[
                             arg2_entity_i
                         ]
                         for arg1_mention_name in arg1_mention_names:
@@ -404,11 +404,11 @@ class ATLOPTrainer:
 
         # Cache the gold annotations for evaluation
         if split != "train" and with_gold_annotations:
-            gold_path = self.paths[f"{split}_gold_path"]
+            gold_path: str = self.paths[f"{split}_gold_path"]
             if not os.path.exists(gold_path):
-                gold_documents = []
+                gold_documents: list[Document] = []
                 for document in tqdm(documents, desc="dataset setup"):
-                    gold_doc = copy.deepcopy(document)
+                    gold_doc: Document = copy.deepcopy(document)
                     gold_doc["intra_inter_map"] = utils.create_intra_inter_map(
                         document=document
                     )
@@ -441,11 +441,11 @@ class ATLOPTrainer:
         # Setup
         ##################
 
-        train_doc_indices = np.arange(len(train_documents))
+        train_doc_indices: np.ndarray = np.arange(len(train_documents))
 
-        n_train = len(train_doc_indices)
-        total_update_steps = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
-        warmup_steps = int(total_update_steps * warmup_ratio)
+        n_train: int = len(train_doc_indices)
+        total_update_steps: int = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
+        warmup_steps: int = int(total_update_steps * warmup_ratio)
 
         logger.info("Number of training documents: %d" % n_train)
         logger.info("Number of epochs: %d" % max_epoch)
@@ -454,28 +454,28 @@ class ATLOPTrainer:
         logger.info("Total update steps: %d" % total_update_steps)
         logger.info("Warmup steps: %d" % warmup_steps)
 
-        optimizer = get_optimizer2(
+        optimizer: torch.optim.Optimizer = get_optimizer2(
             model=extractor.model,
             bert_learning_rate=bert_learning_rate,
             task_learning_rate=task_learning_rate,
             adam_eps=adam_eps,
         )
-        scheduler = get_scheduler2(
+        scheduler: torch.optim.lr_scheduler.LambdaLR = get_scheduler2(
             optimizer=optimizer,
             total_update_steps=total_update_steps,
             warmup_steps=warmup_steps,
         )
 
-        writer_train = jsonlines.Writer(
+        writer_train: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["train_losses_path"], "w"),
             flush=True
         )
-        writer_dev = jsonlines.Writer(
+        writer_dev: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["dev_evals_path"], "w"),
             flush=True
         )
 
-        bestscore_holder = BestScoreHolder(scale=1.0)
+        bestscore_holder: BestScoreHolder = BestScoreHolder(scale=1.0)
         bestscore_holder.init()
 
         ##################
@@ -484,7 +484,7 @@ class ATLOPTrainer:
 
         # Evaluate the extractor
         if use_official_evaluation:
-            scores = self.official_evaluate(
+            scores: dict[str, Any] | None = self.official_evaluate(
                 extractor=extractor,
                 documents=dev_documents,
                 split="dev",
@@ -518,21 +518,23 @@ class ATLOPTrainer:
         # Training Loop
         ##################
 
+        bert_param: list[Parameter]
+        task_param: list[Parameter]
         bert_param, task_param = extractor.model.get_params()
         extractor.model.zero_grad()
-        step = 0
-        batch_i = 0
+        step: int = 0
+        batch_i: int = 0
 
         # Variables for reporting
-        loss_accum = 0.0
-        acc_accum = 0.0
-        accum_count = 0
+        loss_accum: float = 0.0
+        acc_accum: float = 0.0
+        accum_count: int = 0
 
-        progress_bar = tqdm(total=total_update_steps, desc="training steps")
+        progress_bar: tqdm = tqdm(total=total_update_steps, desc="training steps")
 
         for epoch in range(1, max_epoch + 1):
 
-            perm = np.random.permutation(n_train)
+            perm: np.ndarray = np.random.permutation(n_train)
 
             for instance_i in range(0, n_train, batch_size):
 
@@ -543,16 +545,20 @@ class ATLOPTrainer:
                 batch_i += 1
 
                 # Initialize loss
-                batch_loss = 0.0
-                batch_acc = 0.0
-                actual_batchsize = 0
-                actual_total_pairs = 0
-                actual_total_triples = 0
+                batch_loss: float = 0.0
+                batch_acc: float = 0.0
+                actual_batchsize: int = 0
+                actual_total_pairs: int = 0
+                actual_total_triples: int = 0
 
                 for doc_i in train_doc_indices[
                     perm[instance_i : instance_i + batch_size]
                 ]:
                     # Forward and compute loss
+                    one_loss: torch.Tensor
+                    one_acc: float
+                    n_valid_pairs: int
+                    n_valid_triples: int
                     (
                         one_loss,
                         one_acc,
@@ -627,7 +633,7 @@ class ATLOPTrainer:
                     # Rerpot
                     ##################
 
-                    report = {
+                    report: dict[str, Any] = {
                         "step": step,
                         "epoch": epoch,
                         "step_progress": "%d/%d" % (step, total_update_steps),
@@ -686,7 +692,7 @@ class ATLOPTrainer:
                     logger.info(utils.pretty_format_dict(scores))
 
                     # Update the best validation score
-                    did_update = bestscore_holder.compare_scores(
+                    did_update: bool = bestscore_holder.compare_scores(
                         scores["standard"]["f1"],
                         epoch
                     )
@@ -729,7 +735,7 @@ class ATLOPTrainer:
         # Apply the extractor
         result_documents: list[Document] = []
         for document in tqdm(documents, desc="extraction steps"):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
@@ -739,7 +745,7 @@ class ATLOPTrainer:
             return
 
         # Calculate the evaluation scores
-        scores = evaluation.docre.fscore(
+        scores: dict[str, Any] = evaluation.docre.fscore(
             pred_path=self.paths[f"{split}_pred_path"],
             gold_path=self.paths[f"{split}_gold_path"],
             skip_intra_inter=skip_intra_inter,
@@ -764,18 +770,18 @@ class ATLOPTrainer:
         #
         prediction_only: bool = False,
         get_scores_only: bool = False
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         # Apply the extractor
         result_documents: list[Document] = []
         for document in tqdm(documents, desc="extraction steps"):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
         utils.write_json(self.paths[f"{split}_pred_path"], result_documents)
 
         # Convert the prediction results to the official format
-        triples = evaluation.docre.to_official(
+        triples: list[dict[str, Any]] = evaluation.docre.to_official(
             input_path=self.paths[f"{split}_pred_path"],
             output_path=self.paths[f"{split}_pred_path"].replace(".json", ".official.json")
         )
@@ -784,10 +790,10 @@ class ATLOPTrainer:
             return
 
         # Calculate the evaluation scores
-        original_data_dir = supplemental_info["original_data_dir"]
-        train_file_name = supplemental_info["train_file_name"]
-        dev_file_name = supplemental_info[f"{split}_file_name"]
-        scores = evaluation.docre.official_evaluate(
+        original_data_dir: str = supplemental_info["original_data_dir"]
+        train_file_name: str = supplemental_info["train_file_name"]
+        dev_file_name: str = supplemental_info[f"{split}_file_name"]
+        scores: dict[str, Any] = evaluation.docre.official_evaluate(
             triples=triples,
             original_data_dir=original_data_dir,
             train_file_name=train_file_name,
@@ -837,26 +843,26 @@ class ATLOPModel(nn.Module):
         possible_head_entity_types: list[str] | None = None,
         possible_tail_entity_types: list[str] | None = None,
         device: str = "cuda",
-    ):
+    ) -> None:
         super().__init__()
 
         ########################
         # Hyper parameters
         ########################
 
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.token_embedding_method = token_embedding_method
-        self.entity_pooling_method = entity_pooling_method
-        self.use_localized_context_pooling = use_localized_context_pooling
-        self.bilinear_block_size = bilinear_block_size
-        self.vocab_relation = vocab_relation
-        self.loss_function_name = loss_function_name
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
-        self.device = device
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.token_embedding_method: str = token_embedding_method
+        self.entity_pooling_method: str = entity_pooling_method
+        self.use_localized_context_pooling: bool = use_localized_context_pooling
+        self.bilinear_block_size: int = bilinear_block_size
+        self.vocab_relation: dict[str, int] = vocab_relation
+        self.loss_function_name: str = loss_function_name
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
+        self.device: str = device
 
-        self.n_relations = len(self.vocab_relation)
+        self.n_relations: int = len(self.vocab_relation)
 
         assert self.token_embedding_method in ["independent", "overlap"]
         assert (
@@ -868,17 +874,19 @@ class ATLOPModel(nn.Module):
         ########################
 
         # BERT, tokenizer
+        self.bert: PreTrainedModel
+        self.tokenizer: PreTrainedTokenizer
         self.bert, self.tokenizer = self._initialize_bert_and_tokenizer(
             pretrained_model_name_or_path=self.bert_pretrained_model_name_or_path
         )
 
         # Dimensionality
-        self.hidden_dim = self.bert.config.hidden_size
+        self.hidden_dim: int = self.bert.config.hidden_size
 
         # DocRE classification
-        self.linear_head = nn.Linear(2 * self.hidden_dim, self.hidden_dim)
-        self.linear_tail = nn.Linear(2 * self.hidden_dim, self.hidden_dim)
-        self.block_bilinear = nn.Linear(
+        self.linear_head: nn.Linear = nn.Linear(2 * self.hidden_dim, self.hidden_dim)
+        self.linear_tail: nn.Linear = nn.Linear(2 * self.hidden_dim, self.hidden_dim)
+        self.block_bilinear: nn.Linear = nn.Linear(
             self.hidden_dim * self.bilinear_block_size,
             self.n_relations
         )
@@ -887,7 +895,7 @@ class ATLOPModel(nn.Module):
         # Preprocessor
         ########################
 
-        self.preprocessor = ATLOPPreprocessor(
+        self.preprocessor: ATLOPPreprocessor = ATLOPPreprocessor(
             tokenizer=self.tokenizer,
             max_seg_len=self.max_seg_len,
             vocab_relation=self.vocab_relation,
@@ -900,21 +908,21 @@ class ATLOPModel(nn.Module):
         ########################
 
         if self.loss_function_name == "adaptive_thresholding_loss":
-            self.loss_function = AdaptiveThresholdingLoss()
+            self.loss_function: AdaptiveThresholdingLoss = AdaptiveThresholdingLoss()
         else:
             raise Exception(f"Invalid loss function: {self.loss_function_name}")
 
 
     def _initialize_bert_and_tokenizer(
         self,
-        pretrained_model_name_or_path: bool
+        pretrained_model_name_or_path: str
     ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
-        bert = AutoModel.from_pretrained(
+        bert: PreTrainedModel = AutoModel.from_pretrained(
             pretrained_model_name_or_path,
             return_dict=True,
             attn_implementation="eager",
         )
-        tokenizer = AutoTokenizer.from_pretrained(
+        tokenizer: PreTrainedTokenizer = AutoTokenizer.from_pretrained(
             pretrained_model_name_or_path,
             additional_special_tokens=None
         )
@@ -928,10 +936,12 @@ class ATLOPModel(nn.Module):
         list[Parameter | tuple[str, Parameter]],
         list[Parameter | tuple[str, Parameter]]
     ]:
+        bert_based_param: list[Parameter | tuple[str, Parameter]]
+        task_param: list[Parameter | tuple[str, Parameter]]
         bert_based_param, task_param = [], []
         for name, param in self.named_parameters():
             if name.startswith('bert'):
-                to_add = (name, param) if named else param
+                to_add: Parameter | tuple[str, Parameter] = (name, param) if named else param
                 bert_based_param.append(to_add)
             else:
                 to_add = (name, param) if named else param
@@ -950,7 +960,7 @@ class ATLOPModel(nn.Module):
         preprocessed_data: dict[str, Any],
         compute_loss: bool
     ) -> dict[str, Any]:
-        model_input = {}
+        model_input: dict[str, Any] = {}
 
         model_input["compute_loss"] = compute_loss
 
@@ -1026,7 +1036,7 @@ class ATLOPModel(nn.Module):
         segments_id : (n_segments, max_seg_len)
         segments_mask : (n_segments, max_seg_len)
         mention_begin_token_indices : (n_mentions,)
-        entity_index_to_mention_indices : list of length n_entities; each tensor shape: (n_mentions_for_this_entity,)
+        entity_index_to_mention_indices : n_entities elements; each shape: (n_mentions_for_this_entity,)
         pair_head_entity_indices : (n_entity_pairs,)
         pair_tail_entity_indices : (n_entity_pairs,)
         pair_gold_relation_labels : (n_entity_pairs, n_relations)
@@ -1034,6 +1044,8 @@ class ATLOPModel(nn.Module):
         # Encode tokens by BERT
         if self.token_embedding_method == "independent":
             # (n_tokens, hidden_dim), (n_heads, n_tokens, n_tokens)
+            token_vectors: torch.Tensor
+            attentions: torch.Tensor
             token_vectors, attentions \
                 = self.encode_tokens_with_independent_segments(
                     segments_id=segments_id,
@@ -1056,20 +1068,22 @@ class ATLOPModel(nn.Module):
 
         # Compute mention vectors
         # (n_mentions, hidden_dim)
-        mention_vectors = self.compute_mention_vectors(
+        mention_vectors: torch.Tensor = self.compute_mention_vectors(
             token_vectors=token_vectors,
             mention_begin_token_indices=mention_begin_token_indices
         )
 
         # Compute entity vectors
         # (n_entities, hidden_dim)
-        entity_vectors = self.compute_entity_vectors(
+        entity_vectors: torch.Tensor = self.compute_entity_vectors(
             mention_vectors=mention_vectors,
             entity_index_to_mention_indices=entity_index_to_mention_indices
         )
 
         # Expand the entity vectors to entity pairs
         # (n_entity_pairs, hidden_dim), (n_entity_pairs, hidden_dim)
+        pair_head_entity_vectors: torch.Tensor
+        pair_tail_entity_vectors: torch.Tensor
         (
             pair_head_entity_vectors,
             pair_tail_entity_vectors
@@ -1082,7 +1096,7 @@ class ATLOPModel(nn.Module):
         # Compute entity-pair context vectors (Localized Context Pooling)
         if self.use_localized_context_pooling:
             # (n_entity_pairs, hidden_dim)
-            pair_context_vectors = self.compute_entity_pair_context_vectors(
+            pair_context_vectors: torch.Tensor = self.compute_entity_pair_context_vectors(
                 token_vectors=token_vectors,
                 attentions=attentions,
                 entity_index_to_mention_indices=entity_index_to_mention_indices,
@@ -1099,7 +1113,7 @@ class ATLOPModel(nn.Module):
 
         # Compute logits by block bilinear
         # (n_entity_pairs, n_relations)
-        logits = self.compute_logits_by_block_bilinear(
+        logits: torch.Tensor = self.compute_logits_by_block_bilinear(
             pair_head_entity_vectors=pair_head_entity_vectors,
             pair_tail_entity_vectors=pair_tail_entity_vectors,
             pair_context_vectors=pair_context_vectors
@@ -1112,20 +1126,22 @@ class ATLOPModel(nn.Module):
 
         # Compute loss (summed over valid pairs)
         # (n_entity_pairs,)
-        loss = self.loss_function(logits, pair_gold_relation_labels)
+        loss: torch.Tensor = self.loss_function(logits, pair_gold_relation_labels)
         loss = loss.sum() # Scalar
 
         # Compute accuracy (summed over valid triples)
         # (n_entity_pairs, n_relations)
-        pair_pred_relation_labels = self.loss_function.get_labels(logits=logits)
+        pair_pred_relation_labels: torch.Tensor = self.loss_function.get_labels(logits=logits)
         # (n_entity_pairs, n_relations)
-        acc = (
+        acc: torch.Tensor | float = (
             pair_pred_relation_labels == pair_gold_relation_labels
         ).to(torch.float)
         acc = acc.sum().item()
 
+        n_valid_pairs: int
+        n_relations: int
         n_valid_pairs, n_relations = pair_gold_relation_labels.shape
-        n_valid_triples = n_valid_pairs * n_relations
+        n_valid_triples: int = n_valid_pairs * n_relations
 
         return ModelOutput(
             logits=logits,
@@ -1153,52 +1169,54 @@ class ATLOPModel(nn.Module):
         Output 1 : (n_heads, n_tokens, n_tokens)
         """
         # Check
+        n_segments: int
+        max_seg_len: int
         n_segments, max_seg_len = segments_id.shape
 
         # Encode segments by BERT
-        bert_output = self.bert(
+        bert_output: ModelOutput = self.bert(
             input_ids=segments_id,
             attention_mask=segments_mask,
             output_attentions=True,
             output_hidden_states=False
         )
         # (n_segments, max_seg_len, hidden_dim)
-        segments_vec = bert_output["last_hidden_state"]
+        segments_vec: torch.Tensor = bert_output["last_hidden_state"]
         # (n_bert_layers, n_segments, n_heads, max_seg_len, max_seg_len)
-        segments_att = bert_output["attentions"]
+        segments_att: tuple[torch.Tensor, ...] | torch.Tensor = bert_output["attentions"]
         # (n_segments, n_heads, max_seg_len, max_seg_len)
         segments_att = segments_att[-1]
 
         # Transform `segments_vec` to token vectors
         # (n_segments, max_seg_len)
-        segments_mask_bool = segments_mask.to(torch.bool)
+        segments_mask_bool: torch.Tensor = segments_mask.to(torch.bool)
         # (n_tokens, hidden_dim)
-        token_vectors = segments_vec[segments_mask_bool]
+        token_vectors: torch.Tensor = segments_vec[segments_mask_bool]
 
         # Get real token spans
         # (n_segments,)
-        n_tokens_in_each_seg = segments_mask.sum(dim=1).int().tolist()
-        start_in_each_seg = [] # list[int]
-        end_in_each_seg = [] # list[int]
-        offset = 0
+        n_tokens_in_each_seg: list[int] = segments_mask.sum(dim=1).int().tolist()
+        start_in_each_seg: list[int] = [] # list[int]
+        end_in_each_seg: list[int] = [] # list[int]
+        offset: int = 0
         for n_tokens_in_this_seg in n_tokens_in_each_seg:
             start_in_each_seg.append(offset)
             end_in_each_seg.append(offset + n_tokens_in_this_seg - 1)
             offset += n_tokens_in_this_seg
-        n_tokens = sum(n_tokens_in_each_seg)
+        n_tokens: int = sum(n_tokens_in_each_seg)
 
         # Transform `segments_att` to token-to-token attentions
-        attentions = []
+        attentions: list[torch.Tensor] | torch.Tensor = []
         for seg_i in range(n_segments):
-            n_tokens_in_this_seg = n_tokens_in_each_seg[seg_i]
-            start_in_this_seg = start_in_each_seg[seg_i]
-            end_in_this_seg = end_in_each_seg[seg_i]
-            pad_left = start_in_this_seg
-            pad_right = n_tokens - end_in_this_seg - 1
-            pad_top = pad_left
-            pad_bottom = pad_right
+            n_tokens_in_this_seg: int = n_tokens_in_each_seg[seg_i]
+            start_in_this_seg: int = start_in_each_seg[seg_i]
+            end_in_this_seg: int = end_in_each_seg[seg_i]
+            pad_left: int = start_in_this_seg
+            pad_right: int = n_tokens - end_in_this_seg - 1
+            pad_top: int = pad_left
+            pad_bottom: int = pad_right
             # (n_heads, n_tokens_in_this_seg, n_tokens_in_this_seg)
-            att = segments_att[
+            att: torch.Tensor = segments_att[
                 seg_i,
                 :,
                 0:n_tokens_in_this_seg,
@@ -1209,7 +1227,7 @@ class ATLOPModel(nn.Module):
             # In-Place Operation Error
             # att[:, :, 0] = 0.0
             # att[:, :, -1] = 0.0
-            temp_mask = torch.ones_like(att, device=self.device)
+            temp_mask: torch.Tensor = torch.ones_like(att, device=self.device)
             temp_mask[:, :, 0] = 0.0
             temp_mask[:, :, -1] = 0.0
             att = temp_mask * att
@@ -1241,13 +1259,17 @@ class ATLOPModel(nn.Module):
         Output 2 : (n_heads, n_tokens, n_tokens)
         """
         # Check
+        n_segments: int
+        max_seg_len: int
         n_segments, max_seg_len = segments_id.shape
         assert n_segments > 1
 
         # Combine adjacent two segments
-        combined_segments_id = []
-        combined_segments_mask = []
+        combined_segments_id: list[torch.Tensor] | torch.Tensor = []
+        combined_segments_mask: list[torch.Tensor] | torch.Tensor = []
         for seg_i in range(0, n_segments - 1):
+            new_seg_id: torch.Tensor
+            new_seg_mask: torch.Tensor
             new_seg_id, new_seg_mask = self.combine_two_segments(
                 seg0_id=segments_id[seg_i],
                 seg0_mask=segments_mask[seg_i],
@@ -1263,57 +1285,57 @@ class ATLOPModel(nn.Module):
         combined_segments_mask = torch.cat(combined_segments_mask, dim=0)
 
         # Encode the combined segments by BERT
-        bert_output = self.bert(
+        bert_output: ModelOutput = self.bert(
             input_ids=combined_segments_id,
             attention_mask=combined_segments_mask,
             output_attentions=True,
             output_hidden_states=False
         )
         # (n_segments - 1, 2*max_seg_len, hidden_dim)
-        combined_segments_vec = bert_output["last_hidden_state"]
+        combined_segments_vec: torch.Tensor = bert_output["last_hidden_state"]
         # (n_bert_layers, n_segments-1, n_heads, 2*max_seg_len, 2*max_seg_len)
-        combined_segments_att = bert_output["attentions"]
+        combined_segments_att: tuple[torch.Tensor, ...] | torch.Tensor = bert_output["attentions"]
         # (n_segments - 1, n_heads, 2*max_seg_len, 2*max_seg_len)
         combined_segments_att = combined_segments_att[-1]
 
         # Get real token spans
         # (n_segments,)
-        n_tokens_in_each_seg = segments_mask.sum(dim=1).int().tolist()
+        n_tokens_in_each_seg: list[int] = segments_mask.sum(dim=1).int().tolist()
         n_tokens_in_each_comb_seg: list[int] = []
         start_in_each_comb_seg: list[int] = []
         end_in_each_comb_seg: list[int] = []
-        offset = 0
+        offset: int = 0
         for i in range(0, n_segments - 1):
-            n1 = n_tokens_in_each_seg[i]
-            n2 = n_tokens_in_each_seg[i+1]
+            n1: int = n_tokens_in_each_seg[i]
+            n2: int = n_tokens_in_each_seg[i+1]
             n_tokens_in_each_comb_seg.append(n1 + n2)
             start_in_each_comb_seg.append(offset)
             end_in_each_comb_seg.append(offset + n1 + n2 - 1)
             offset += n1
-        n_tokens = sum(n_tokens_in_each_seg)
+        n_tokens: int = sum(n_tokens_in_each_seg)
 
         # Transform the token vectors and the attentions
-        token_vectors = []
-        masks = []
-        attentions = []
+        token_vectors: list[torch.Tensor] | torch.Tensor = []
+        masks: list[torch.Tensor] | torch.Tensor = []
+        attentions: list[torch.Tensor] | torch.Tensor = []
         for seg_i in range(0, n_segments - 1):
-            n_tokens_in_this_comb_seg = n_tokens_in_each_comb_seg[seg_i]
-            start_in_this_comb_seg = start_in_each_comb_seg[seg_i]
-            end_in_this_comb_seg = end_in_each_comb_seg[seg_i]
-            pad_left = start_in_this_comb_seg
-            pad_right = n_tokens - end_in_this_comb_seg - 1
-            pad_top = pad_left
-            pad_bottom = pad_right
+            n_tokens_in_this_comb_seg: int = n_tokens_in_each_comb_seg[seg_i]
+            start_in_this_comb_seg: int = start_in_each_comb_seg[seg_i]
+            end_in_this_comb_seg: int = end_in_each_comb_seg[seg_i]
+            pad_left: int = start_in_this_comb_seg
+            pad_right: int = n_tokens - end_in_this_comb_seg - 1
+            pad_top: int = pad_left
+            pad_bottom: int = pad_right
             # (n_tokens_in_this_comb_seg, hidden_dim)
-            vec = combined_segments_vec[
+            vec: torch.Tensor = combined_segments_vec[
                 seg_i, 0:n_tokens_in_this_comb_seg, :
             ]
             # (n_tokens_in_this_comb_seg,)
-            mask = combined_segments_mask[
+            mask: torch.Tensor = combined_segments_mask[
                 seg_i, 0:n_tokens_in_this_comb_seg
             ]
             # (n_heads, n_tokens_in_this_comb_seg, n_tokens_in_this_comb_seg)
-            att = combined_segments_att[
+            att: torch.Tensor = combined_segments_att[
                 seg_i,
                 :,
                 0:n_tokens_in_this_comb_seg,
@@ -1324,7 +1346,7 @@ class ATLOPModel(nn.Module):
             # In-Place Operation Error
             # att[:, :, 0] = 0.0
             # att[:, :, -1] = 0.0
-            temp_mask = torch.ones_like(att, device=self.device)
+            temp_mask: torch.Tensor = torch.ones_like(att, device=self.device)
             temp_mask[:, :, 0] = 0.0
             temp_mask[:, :, -1] = 0.0
             att = temp_mask * att
@@ -1380,22 +1402,22 @@ class ATLOPModel(nn.Module):
         """
         # Combine input IDs
         # (n_tokens_in_seg0,)
-        seg0_id_wo_pad = seg0_id[seg0_mask.to(torch.bool)]
+        seg0_id_wo_pad: torch.Tensor = seg0_id[seg0_mask.to(torch.bool)]
         # (n_tokens_in_seg1,)
-        seg1_id_wo_pad = seg1_id[seg1_mask.to(torch.bool)]
+        seg1_id_wo_pad: torch.Tensor = seg1_id[seg1_mask.to(torch.bool)]
         # (n_tokens_in_this_comb_seg,)
-        new_seg_id = torch.cat([seg0_id_wo_pad, seg1_id_wo_pad], dim=0)
+        new_seg_id: torch.Tensor = torch.cat([seg0_id_wo_pad, seg1_id_wo_pad], dim=0)
 
         # Create attention mask
         # new_seg_mask = [1] * len(new_seg_id)
-        new_seg_mask = (
+        new_seg_mask: list[int] | torch.Tensor = (
             [1] * (len(seg0_id_wo_pad) - 1)
             + [0, 0]
             + [1] * (len(seg1_id_wo_pad) - 1)
         )
 
         # Padding
-        pad_len = double_max_seg_len - len(new_seg_id)
+        pad_len: int = double_max_seg_len - len(new_seg_id)
         # (double_max_seg_len,)
         new_seg_id = F.pad(new_seg_id, (0, pad_len))
         # (double_max_seg_len,)
@@ -1417,7 +1439,7 @@ class ATLOPModel(nn.Module):
         Output : (n_mentions, hidden_dim)
         """
         # (n_mentions, hidden_dim)
-        mention_vectors = token_vectors[mention_begin_token_indices]
+        mention_vectors: torch.Tensor = token_vectors[mention_begin_token_indices]
         return mention_vectors
 
     def compute_entity_vectors(
@@ -1429,18 +1451,18 @@ class ATLOPModel(nn.Module):
         Shapes
         ----------
         mention_vectors : (n_mentions, hidden_dim)
-        entity_index_to_mention_indices : list of length n_entities; each tensor shape: (n_mentions_for_this_entity,)
+        entity_index_to_mention_indices : n_entities elements; each shape: (n_mentions_for_this_entity,)
         Output : (n_entities, hidden_dim)
         """
-        entity_vectors = []
+        entity_vectors: list[torch.Tensor] | torch.Tensor = []
         for mention_indices in entity_index_to_mention_indices:
             # Extract mention vectors for this entity
             # (n_mentions_for_this_entiy, hidden_dim)
-            mention_vectors_subset = mention_vectors[mention_indices]
+            mention_vectors_subset: torch.Tensor = mention_vectors[mention_indices]
             # Pool the mention vectors
             if self.entity_pooling_method == "sum":
                 # (1, hidden_dim)
-                entity_vector = torch.sum(
+                entity_vector: torch.Tensor = torch.sum(
                     mention_vectors_subset,
                     dim=0
                 ).unsqueeze(0)
@@ -1486,9 +1508,9 @@ class ATLOPModel(nn.Module):
         """
         # Expand the entity vectors
         # (n_entity_pairs, hidden_dim)
-        pair_head_entity_vectors = entity_vectors[pair_head_entity_indices]
+        pair_head_entity_vectors: torch.Tensor = entity_vectors[pair_head_entity_indices]
         # (n_entity_pairs, hidden_dim)
-        pair_tail_entity_vectors = entity_vectors[pair_tail_entity_indices]
+        pair_tail_entity_vectors: torch.Tensor = entity_vectors[pair_tail_entity_indices]
         return pair_head_entity_vectors, pair_tail_entity_vectors
 
     def compute_entity_pair_context_vectors(
@@ -1505,7 +1527,7 @@ class ATLOPModel(nn.Module):
         ----------
         token_vectors : (n_tokens, hidden_dim)
         attentions : (n_heads, n_tokens, n_tokens)
-        entity_index_to_mention_indices : list of length n_entities; each tensor shape: (n_mentions_for_this_entity,)
+        entity_index_to_mention_indices : n_entities elements; each shape: (n_mentions_for_this_entity,)
         mention_begin_token_indices : (n_mentions,)
         pair_head_entity_indices : (n_entity_pairs,)
         pair_tail_entity_indices : (n_entity_pairs,)
@@ -1516,28 +1538,28 @@ class ATLOPModel(nn.Module):
         attentions = torch.sum(attentions, dim=0)
 
         # Compute entity-level attentions
-        entity_attentions = []
+        entity_attentions: list[torch.Tensor] | torch.Tensor = []
         for mention_indices in entity_index_to_mention_indices:
             # Compute mention-level attentions
             # (n_mentions_for_this_entity, n_tokens)
-            mention_attentions = attentions[
+            mention_attentions: torch.Tensor = attentions[
                 mention_begin_token_indices[mention_indices],
                 :
             ]
             # Pool the mention-level attentions
             # (n_tokens,)
-            entity_att = torch.mean(mention_attentions, dim=0)
+            entity_att: torch.Tensor = torch.mean(mention_attentions, dim=0)
             entity_attentions.append(entity_att.unsqueeze(0))
         # (n_entities, n_tokens)
         entity_attentions = torch.cat(entity_attentions, dim=0)
 
         # Compute entity-pair-level attentions
         # (n_entity_pairs, n_tokens)
-        pair_head_attentions = entity_attentions[pair_head_entity_indices]
+        pair_head_attentions: torch.Tensor = entity_attentions[pair_head_entity_indices]
         # (n_entity_pairs, n_tokens)
-        pair_tail_attentions = entity_attentions[pair_tail_entity_indices]
+        pair_tail_attentions: torch.Tensor = entity_attentions[pair_tail_entity_indices]
         # (n_entity_pairs, n_tokens)
-        pair_attentions = pair_head_attentions * pair_tail_attentions
+        pair_attentions: torch.Tensor = pair_head_attentions * pair_tail_attentions
 
         # Compute entity-pair-level context vectors
         # (n_entity_pairs, n_tokens)
@@ -1546,7 +1568,7 @@ class ATLOPModel(nn.Module):
         )
         # (n_entity_pairs, hidden_dim)
         # pair_context_vectors = torch.matmul(pair_attentions, token_vectors)
-        pair_context_vectors = contract(
+        pair_context_vectors: torch.Tensor = contract(
             "ld,rl->rd",
             token_vectors,
             pair_attentions
@@ -1568,12 +1590,12 @@ class ATLOPModel(nn.Module):
         pair_context_vectors : (n_entity_pairs, hidden_dim)
         Output : (n_entity_pairs, n_relations)
         """
-        n_entity_pairs = len(pair_head_entity_vectors)
+        n_entity_pairs: int = len(pair_head_entity_vectors)
 
-        zh = torch.cat([pair_head_entity_vectors, pair_context_vectors], dim=1)
+        zh: torch.Tensor = torch.cat([pair_head_entity_vectors, pair_context_vectors], dim=1)
         zh = torch.tanh(self.linear_head(zh))
 
-        zt = torch.cat([pair_tail_entity_vectors, pair_context_vectors], dim=1)
+        zt: torch.Tensor = torch.cat([pair_tail_entity_vectors, pair_context_vectors], dim=1)
         zt = torch.tanh(self.linear_tail(zt))
 
         zh = zh.view(
@@ -1587,12 +1609,12 @@ class ATLOPModel(nn.Module):
             self.bilinear_block_size
         )
         # (n_entity_pairs, hidden_dim * bilinear_block_size)
-        input_to_block_bilinear = (
+        input_to_block_bilinear: torch.Tensor = (
             zh.unsqueeze(3) * zt.unsqueeze(2)
         ).view(n_entity_pairs, self.hidden_dim * self.bilinear_block_size)
 
         # (n_entity_pairs, n_relations)
-        logits = self.block_bilinear(input_to_block_bilinear)
+        logits: torch.Tensor = self.block_bilinear(input_to_block_bilinear)
 
         return logits
 
@@ -1606,23 +1628,23 @@ class ATLOPPreprocessor:
         vocab_relation: dict[str, int],
         possible_head_entity_types: list[str] | None = None,
         possible_tail_entity_types: list[str] | None = None
-    ):
-        self.tokenizer = tokenizer
-        self.max_seg_len = max_seg_len
-        self.vocab_relation = vocab_relation
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
+    ) -> None:
+        self.tokenizer: PreTrainedTokenizer = tokenizer
+        self.max_seg_len: int = max_seg_len
+        self.vocab_relation: dict[str, int] = vocab_relation
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
 
-        self.cls_token = tokenizer.cls_token
-        self.sep_token = tokenizer.sep_token
+        self.cls_token: str = tokenizer.cls_token
+        self.sep_token: str = tokenizer.sep_token
 
         # self.special_mention_begin_marker = "<e>"
         # self.special_mention_end_marker = "</e>"
-        self.special_mention_begin_marker = "*"
-        self.special_mention_end_marker = "*"
+        self.special_mention_begin_marker: str = "*"
+        self.special_mention_end_marker: str = "*"
 
     def preprocess(self, document: Document) -> dict[str, Any]:
-        preprocessed_data = OrderedDict()
+        preprocessed_data: dict[str, Any] = OrderedDict()
 
         #####
         # doc_key: str
@@ -1634,10 +1656,10 @@ class ATLOPPreprocessor:
 
         preprocessed_data["doc_key"] = document["doc_key"]
 
-        sentences = [s.split() for s in document["sentences"]]
+        sentences: list[list[str]] = [s.split() for s in document["sentences"]]
         preprocessed_data["sentences"] = sentences
 
-        mentions = [
+        mentions: list[MentionTuple] = [
             MentionTuple(
                 tuple(m["span"]),
                 m["name"],
@@ -1648,15 +1670,15 @@ class ATLOPPreprocessor:
         ] # list[MentionTuple]
         preprocessed_data["mentions"] = mentions
 
-        entities = [
+        entities: list[EntityTuple] = [
             EntityTuple(e["mention_indices"], e["entity_type"], e["entity_id"])
             for e in document["entities"]
         ] # list[EntityTuple]
         preprocessed_data["entities"] = entities
 
-        with_supervision = True if "relations" in document else False
+        with_supervision: bool = True if "relations" in document else False
         if with_supervision:
-            relations = [
+            relations: list[TripleTuple] = [
                 TripleTuple(r["arg1"], r["relation"], r["arg2"])
                 for r in document["relations"]
             ] # list[TripleTuple]
@@ -1665,7 +1687,7 @@ class ATLOPPreprocessor:
         #####
         # mention_index_to_sentence_index: list[int]
         # sentence_index_to_mention_indices: list[list[int]]
-        # mention_index_to_entity_index: list[int]
+        # mention_index_to_entity_index: list[int | None]
         #####
 
         # Mention index to sentence index
@@ -1674,15 +1696,17 @@ class ATLOPPreprocessor:
             token_index_to_sent_index.extend([sent_i for _ in range(len(sent))])
         mention_index_to_sentence_index: list[int] = []
         for mention in mentions:
+            begin_token_index: int
+            end_token_index: int
             (begin_token_index, end_token_index) = mention.span
-            sentence_index = token_index_to_sent_index[begin_token_index]
+            sentence_index: int = token_index_to_sent_index[begin_token_index]
             assert token_index_to_sent_index[end_token_index] == sentence_index
             mention_index_to_sentence_index.append(sentence_index)
         preprocessed_data["mention_index_to_sentence_index"] \
             = mention_index_to_sentence_index
 
         # Sentence index to mention indices
-        sentence_index_to_mention_indices = [None] * len(sentences)
+        sentence_index_to_mention_indices: list[list[int] | None] = [None] * len(sentences)
         for mention_i, sent_i in enumerate(mention_index_to_sentence_index):
             if sentence_index_to_mention_indices[sent_i] is None:
                 sentence_index_to_mention_indices[sent_i] = [mention_i]
@@ -1697,7 +1721,7 @@ class ATLOPPreprocessor:
         # Mention index to entity index
         # NOTE: Although a single mention may belong to multiple entities,
         #       we assign only one entity index to each mention.
-        mention_index_to_entity_index: list[int] = [None] * len(mentions)
+        mention_index_to_entity_index: list[int | None] = [None] * len(mentions)
         for entity_i, entity in enumerate(entities):
             for mention_i in entity.mention_indices:
                 mention_index_to_entity_index[mention_i] = entity_i
@@ -1710,12 +1734,20 @@ class ATLOPPreprocessor:
         # segments_id: list[list[int]]
         # segments_mask: list[list[int]]
         # subtoken_index_to_word_index: list[int]
-        # word_index_to_subtoken_indices: list[ist[int]]
+        # word_index_to_subtoken_indices: defaultdict[int, list[int]]
         # subtoken_index_to_sentence_index: list[int]
         # mention_begin_token_indices: list[int]
         # mention_end_token_indices: list[int]
         #####
 
+        segments: list[list[str]]
+        segments_id: list[list[int]]
+        segments_mask: list[list[int]]
+        subtoken_index_to_word_index: list[int]
+        word_index_to_subtoken_indices: defaultdict[int, list[int]]
+        subtoken_index_to_sentence_index: list[int]
+        mention_begin_token_indices: list[int]
+        mention_end_token_indices: list[int]
         (
             segments,
             segments_id,
@@ -1729,7 +1761,7 @@ class ATLOPPreprocessor:
             sentences=sentences,
             mentions=mentions
         )
-        bert_input = {}
+        bert_input: dict[str, Any] = {}
         bert_input["segments"] = segments
         bert_input["segments_id"] = segments_id
         bert_input["segments_mask"] = segments_mask
@@ -1749,7 +1781,7 @@ class ATLOPPreprocessor:
         #####
 
         # Entity index to mention indices
-        entity_index_to_mention_indices = [e.mention_indices for e in entities]
+        entity_index_to_mention_indices: list[list[int]] = [e.mention_indices for e in entities]
         for ms in entity_index_to_mention_indices:
             assert len(ms) > 0
         preprocessed_data["entity_index_to_mention_indices"] \
@@ -1761,20 +1793,20 @@ class ATLOPPreprocessor:
         # pair_gold_relation_labels: list[list[int]]
         #####
 
-        not_include_entity_pairs = None
+        not_include_entity_pairs: list[tuple[int, int]] | None = None
         if "not_include_pairs" in document:
             # list[tuple[EntityIndex, EntityIndex]]
-            epairs = [
+            epairs: list[tuple[int, int]] = [
                 (epair["arg1"], epair["arg2"])
                 for epair in document["not_include_pairs"]
             ]
             not_include_entity_pairs \
                 = [(e1,e2) for e1,e2 in epairs] + [(e2,e1) for e1,e2 in epairs]
 
-        pair_head_entity_indices: list[int] = []
-        pair_tail_entity_indices: list[int] = []
+        pair_head_entity_indices: list[int] | np.ndarray = []
+        pair_tail_entity_indices: list[int] | np.ndarray = []
         if with_supervision:
-            pair_gold_relation_labels: list[list[int]] = []
+            pair_gold_relation_labels: list[list[int]] | np.ndarray = []
 
         for head_entity_i in range(len(entities)):
             for tail_entity_i in range(len(entities)):
@@ -1790,8 +1822,8 @@ class ATLOPPreprocessor:
                     and
                     (self.possible_tail_entity_types is not None)
                 ):
-                    head_entity_type = entities[head_entity_i].entity_type
-                    tail_entity_type = entities[tail_entity_i].entity_type
+                    head_entity_type: str = entities[head_entity_i].entity_type
+                    tail_entity_type: str = entities[tail_entity_i].entity_type
                     if not (
                         (head_entity_type in self.possible_head_entity_types)
                         and
@@ -1809,19 +1841,19 @@ class ATLOPPreprocessor:
                 pair_tail_entity_indices.append(tail_entity_i)
 
                 if with_supervision:
-                    rels = self.find_relations(
+                    rels: list[str] = self.find_relations(
                         arg1=head_entity_i,
                         arg2=tail_entity_i,
                         relations=relations
                     )
-                    multilabel_positive_indicators \
+                    multilabel_positive_indicators: list[int] \
                         = [0] * len(self.vocab_relation)
                     if len(rels) == 0:
                         # Found no gold relation for this entity pair
                         multilabel_positive_indicators[0] = 1
                     else:
                         for rel in rels:
-                            rel_id = self.vocab_relation[rel]
+                            rel_id: int = self.vocab_relation[rel]
                             multilabel_positive_indicators[rel_id] = 1
                     pair_gold_relation_labels.append(
                         multilabel_positive_indicators
@@ -1850,13 +1882,19 @@ class ATLOPPreprocessor:
         list[list[int]],
         list[list[int]],
         list[int],
-        list[list[int]],
+        defaultdict[int, list[int]],
         list[int],
         list[int],
         list[int]
     ]:
         # subtoken分割、subtoken単位でのtoken終点、文終点、メンション始点、
         # メンション終点のindicatorsの作成
+        sents_subtoken: list[list[str]]
+        sents_token_end: list[list[bool]]
+        sents_sentence_end: list[list[bool]]
+        subtoken_index_to_word_index: list[int]
+        sents_mention_begin: list[list[int]]
+        sents_mention_end: list[list[int]]
         (
             sents_subtoken,
             sents_token_end,
@@ -1870,16 +1908,21 @@ class ATLOPPreprocessor:
         )
 
         # 1階層のリストに変換
-        doc_subtoken = utils.flatten_lists(sents_subtoken) # list[str]
-        doc_token_end = utils.flatten_lists(sents_token_end) # list[bool]
-        doc_sentence_end = utils.flatten_lists(sents_sentence_end) # list[bool]
+        doc_subtoken: list[str] = utils.flatten_lists(sents_subtoken) # list[str]
+        doc_token_end: list[bool] = utils.flatten_lists(sents_token_end) # list[bool]
+        doc_sentence_end: list[bool] = utils.flatten_lists(sents_sentence_end) # list[bool]
 
-        doc_mention_begin = utils.flatten_lists(sents_mention_begin)
-        doc_mention_end = utils.flatten_lists(sents_mention_end)
+        doc_mention_begin: list[int] = utils.flatten_lists(sents_mention_begin)
+        doc_mention_end: list[int] = utils.flatten_lists(sents_mention_end)
 
         assert sum(doc_mention_begin) == sum(doc_mention_end)
 
         # BERTセグメントに分割
+        segments: list[list[str]]
+        word_index_to_subtoken_indices: defaultdict[int, list[int]]
+        subtoken_index_to_sentence_index: list[int]
+        mention_begin_token_indices: list[int]
+        mention_end_token_indices: list[int]
         (
             segments,
             subtoken_index_to_word_index,
@@ -1903,6 +1946,8 @@ class ATLOPPreprocessor:
         )
 
         # subtoken IDへの変換とpaddingマスクの作成
+        segments_id: list[list[int]]
+        segments_mask: list[list[int]]
         segments_id, segments_mask = self.convert_to_token_ids_with_padding(
             segments=segments
         )
@@ -1927,8 +1972,8 @@ class ATLOPPreprocessor:
         list[list[bool]],
         list[list[bool]],
         list[int],
-        list[list[bool]],
-        list[list[bool]]
+        list[list[int]],
+        list[list[int]]
     ]:
         # subtokens
         sents_subtoken: list[list[str]] = []
@@ -1938,25 +1983,25 @@ class ATLOPPreprocessor:
         sents_sentence_end: list[list[bool]] = []
         subtoken_index_to_word_index: list[int] = []
         # subtoken-level indicators of mention beginning point
-        sents_mention_begin: list[list[bool]] = []
+        sents_mention_begin: list[list[int]] = []
         # subtoken-level indicators of mention end point
-        sents_mention_end: list[list[bool]] = []
+        sents_mention_end: list[list[int]] = []
 
-        original_mention_begin_token_indices = np.asarray(
+        original_mention_begin_token_indices: np.ndarray = np.asarray(
             [m.span[0] for m in mentions] + [-1]
         )
-        original_mention_end_token_indices = np.asarray(
+        original_mention_end_token_indices: np.ndarray = np.asarray(
             [m.span[1] for m in mentions] + [-1]
         )
 
-        word_idx = -1
-        offset = 0
+        word_idx: int = -1
+        offset: int = 0
         for sent in sentences:
             sent_subtoken: list[str] = []
             sent_token_end: list[bool] = []
             sent_sentence_end: list[bool] = []
-            sent_mention_begin: list[bool] = []
-            sent_mention_end: list[bool] = []
+            sent_mention_begin: list[int] = []
+            sent_mention_end: list[int] = []
             for token_i, token in enumerate(sent):
                 word_idx += 1
                 # もしこのトークン (token_i) がメンションの開始位置ならば、
@@ -1973,7 +2018,7 @@ class ATLOPPreprocessor:
                     # メンションの開始位置、終了位置
                     # sent_mention_begin += [True]
                     # sent_mention_end += [False]
-                    count = len(np.where(
+                    count: int = len(np.where(
                         original_mention_begin_token_indices
                         == (offset + token_i)
                     )[0])
@@ -1982,7 +2027,7 @@ class ATLOPPreprocessor:
                     sent_mention_end += [0]
 
                 # サブトークン
-                subtokens = self.tokenizer.tokenize(token)
+                subtokens: list[str] = self.tokenizer.tokenize(token)
                 if len(subtokens) == 0:
                     subtokens = [self.tokenizer.unk_token]
                 sent_subtoken.extend(subtokens)
@@ -2057,26 +2102,26 @@ class ATLOPPreprocessor:
         doc_sentence_end: list[bool],
         doc_token_end: list[bool],
         subtoken_index_to_word_index: list[int],
-        doc_mention_begin: list[bool],
-        doc_mention_end: list[bool]
+        doc_mention_begin: list[int],
+        doc_mention_end: list[int]
     ) -> tuple[
         list[list[str]],
         list[int],
-        list[list[int]],
+        defaultdict[int, list[int]],
         list[int],
         list[int],
         list[int] 
     ]:
         segments: list[list[str]] = []
         segments_subtoken_map: list[list[int]] = []
-        segments_mention_begin: list[list[bool]] = []
-        segments_mention_end: list[list[bool]] = []
+        segments_mention_begin: list[list[int]] = []
+        segments_mention_end: list[list[int]] = []
 
-        n_subtokens = len(doc_subtoken)
-        curr_idx = 0 # Index for subtokens
+        n_subtokens: int = len(doc_subtoken)
+        curr_idx: int = 0 # Index for subtokens
         while curr_idx < len(doc_subtoken):
             # Try to split at a sentence end point
-            end_idx = min(curr_idx + self.max_seg_len - 1 - 2, n_subtokens - 1)
+            end_idx: int = min(curr_idx + self.max_seg_len - 1 - 2, n_subtokens - 1)
             while end_idx >= curr_idx and not doc_sentence_end[end_idx]:
                 end_idx -= 1
             if end_idx < curr_idx:
@@ -2087,13 +2132,13 @@ class ATLOPPreprocessor:
                     curr_idx + self.max_seg_len - 1 - 2,
                     n_subtokens - 1
                 )
-                seg_before = "\"" + " ".join(doc_subtoken[curr_idx:end_idx+1]) + "\""
+                seg_before: str = "\"" + " ".join(doc_subtoken[curr_idx:end_idx+1]) + "\""
                 while end_idx >= curr_idx and not doc_token_end[end_idx]:
                     end_idx -= 1
                 if end_idx < curr_idx:
                     logger.warning("Cannot split valid segment: no sentence end or token end")
                     raise Exception
-                seg_after = "\"" + " ".join(doc_subtoken[curr_idx:end_idx+1]) + "\""
+                seg_after: str = "\"" + " ".join(doc_subtoken[curr_idx:end_idx+1]) + "\""
                 logger.warning("------")
                 logger.warning("Segment where no sentence-ending position was found:")
                 logger.warning(seg_before)
@@ -2102,10 +2147,10 @@ class ATLOPPreprocessor:
                 logger.warning(seg_after)
                 logger.warning("------")
 
-            segment = doc_subtoken[curr_idx: end_idx + 1]
-            segment_subtoken_map = subtoken_index_to_word_index[curr_idx: end_idx + 1]
-            segment_mention_begin = doc_mention_begin[curr_idx: end_idx + 1]
-            segment_mention_end = doc_mention_end[curr_idx: end_idx + 1]
+            segment: list[str] = doc_subtoken[curr_idx: end_idx + 1]
+            segment_subtoken_map: list[int] = subtoken_index_to_word_index[curr_idx: end_idx + 1]
+            segment_mention_begin: list[int] = doc_mention_begin[curr_idx: end_idx + 1]
+            segment_mention_end: list[int] = doc_mention_end[curr_idx: end_idx + 1]
             segment = [self.cls_token] + segment + [self.sep_token]
             # NOTE: [CLS] is treated as the first subtoken of the first word for each segment
             # NOTE: [SEP] is treated as the last subtoken of the last word for each segment
@@ -2127,7 +2172,7 @@ class ATLOPPreprocessor:
             curr_idx = end_idx + 1
 
         # Create a map from word index to subtoken indices (list)
-        word_index_to_subtoken_indices \
+        word_index_to_subtoken_indices: defaultdict[int, list[int]] \
             = self.get_word_index_to_subtoken_indices(
                 segments_subtoken_map=segments_subtoken_map
             )
@@ -2138,14 +2183,14 @@ class ATLOPPreprocessor:
         )
 
         # Subtoken index to sentence index
-        subtoken_index_to_sentence_index \
+        subtoken_index_to_sentence_index: list[int] \
             = self.get_subtoken_index_to_sentence_index(
                 segments=segments,
                 doc_sentence_end=doc_sentence_end
             )
 
         # Subtoken indices for mention spans
-        mention_begin_token_indices = utils.flatten_lists(
+        mention_begin_token_indices: list[int] = utils.flatten_lists(
             [
                 [subtok_i] * cnt \
                 for subtok_i, cnt in enumerate(
@@ -2153,7 +2198,7 @@ class ATLOPPreprocessor:
                 )
             ]
         )
-        mention_end_token_indices = utils.flatten_lists(
+        mention_end_token_indices: list[int] = utils.flatten_lists(
             [
                 [subtok_i] * cnt \
                 for subtok_i, cnt in enumerate(
@@ -2174,9 +2219,9 @@ class ATLOPPreprocessor:
     def get_word_index_to_subtoken_indices(
         self,
         segments_subtoken_map: list[list[int]]
-    ) -> list[list[int]]:
-        word_index_to_subtoken_indices = defaultdict(list)
-        offset = 0
+    ) -> defaultdict[int, list[int]]:
+        word_index_to_subtoken_indices: defaultdict[int, list[int]] = defaultdict(list)
+        offset: int = 0
         for segment_subtoken_map in segments_subtoken_map:
             for subtok_i, word_i in enumerate(segment_subtoken_map):
                 if subtok_i == 0 or subtok_i == len(segment_subtoken_map) - 1:
@@ -2191,11 +2236,13 @@ class ATLOPPreprocessor:
         doc_sentence_end: list[bool]
     ) -> list[int]:
         assert len(doc_sentence_end) == sum([len(seg) - 2 for seg in segments])
-        sent_map = []
+        sent_map: list[int] = []
+        sent_idx: int
+        subtok_idx: int
         sent_idx, subtok_idx = 0, 0
         for segment in segments:
             sent_map.append(sent_idx) # [CLS]
-            length = len(segment) - 2
+            length: int = len(segment) - 2
             for i in range(length):
                 sent_map.append(sent_idx)
                 sent_idx += int(doc_sentence_end[subtok_idx]) # 0 or 1
@@ -2210,10 +2257,10 @@ class ATLOPPreprocessor:
     ) -> tuple[list[list[int]], list[list[int]]]:
         segments_id: list[list[int]] = []
         segments_mask: list[list[int]] = []
-        n_subtokens = sum([len(s) for s in segments])
+        n_subtokens: int = sum([len(s) for s in segments])
         for segment in segments:
-            segment_id = self.tokenizer.convert_tokens_to_ids(segment)
-            segment_mask = [1] * len(segment_id)
+            segment_id: list[int] = self.tokenizer.convert_tokens_to_ids(segment)
+            segment_mask: list[int] = [1] * len(segment_id)
             while len(segment_id) < self.max_seg_len:
                 segment_id.append(0)
                 segment_mask.append(0)
@@ -2228,7 +2275,7 @@ class ATLOPPreprocessor:
         arg2: int,
         relations: list[TripleTuple]
     ) -> list[str]:
-        rels = [] # list[str]
+        rels: list[str] = [] # list[str]
         for triple in relations:
             if triple.arg1 == arg1 and triple.arg2 == arg2:
                 rels.append(triple.relation)

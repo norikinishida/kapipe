@@ -5,12 +5,15 @@ from transformers import (
     AutoModelForCausalLM,
     AutoTokenizer,
     BitsAndBytesConfig,
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
+    BatchEncoding,
 )
 
 from .base import BaseLLM
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class HuggingFaceLLM(BaseLLM):
@@ -24,21 +27,23 @@ class HuggingFaceLLM(BaseLLM):
         quantization_bits: int | None = None,
     ) -> None:
 
-        self.provider = "hf"
+        self.provider: str = "hf"
 
-        self.model_name = model_name
-        self.max_new_tokens = max_new_tokens
-        self.quantization_bits = quantization_bits
+        self.model_name: str = model_name
+        self.max_new_tokens: int = max_new_tokens
+        self.quantization_bits: int | None = quantization_bits
 
         # Build the optional bitsandbytes quantization configuration.
         # None means full precision loading with torch.bfloat16 weights.
         # 4 means NF4 4-bit quantization with bfloat16 computation.
         # 8 means bitsandbytes 8-bit quantization.
-        self.bnb_config = self._set_quantization(
+        self.bnb_config: BitsAndBytesConfig | None = self._set_quantization(
             quantization_bits=quantization_bits
         )
 
         # Load the model and tokenizer
+        self.llm: PreTrainedModel
+        self.tokenizer: PreTrainedTokenizerBase
         self.llm, self.tokenizer = self._initialize_llm_and_tokenizer(
             model_name=self.model_name
         )
@@ -64,7 +69,7 @@ class HuggingFaceLLM(BaseLLM):
             return None
 
         # Create the base bitsandbytes configuration
-        bnb_config = BitsAndBytesConfig()
+        bnb_config: BitsAndBytesConfig = BitsAndBytesConfig()
 
         # Configure NF4 quantization for 4-bit inference
         if quantization_bits == 4:
@@ -89,7 +94,7 @@ class HuggingFaceLLM(BaseLLM):
     def _initialize_llm_and_tokenizer(
         self,
         model_name: str
-    ) -> tuple[AutoModelForCausalLM, AutoTokenizer]:
+    ) -> tuple[PreTrainedModel, PreTrainedTokenizerBase]:
         """Load the model and tokenizer."""
 
         logger.info(
@@ -105,7 +110,7 @@ class HuggingFaceLLM(BaseLLM):
         }
 
         # Enable Flash Attention 2 when the environment supports it
-        attn_impl = self._get_attn_implementation()
+        attn_impl: str | None = self._get_attn_implementation()
         if attn_impl is not None:
             model_kwargs["attn_implementation"] = attn_impl
             logger.info(
@@ -120,7 +125,7 @@ class HuggingFaceLLM(BaseLLM):
         #     )
 
         # Load the actual causal LM
-        llm = AutoModelForCausalLM.from_pretrained(
+        llm: PreTrainedModel = AutoModelForCausalLM.from_pretrained(
             model_name,
             **model_kwargs
         )
@@ -129,7 +134,7 @@ class HuggingFaceLLM(BaseLLM):
         llm.eval()
 
         # Load the tokenizer with left-side padding and truncation
-        tokenizer = AutoTokenizer.from_pretrained(
+        tokenizer: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(
             model_name,
             padding_side="left",
             truncation_side="left",
@@ -151,6 +156,7 @@ class HuggingFaceLLM(BaseLLM):
             return None
 
         # Disable Flash Attention 2 on GPUs older than the Ampere generation
+        major: int
         major, _ = torch.cuda.get_device_capability()
         if major < 8:
             logger.info(
@@ -197,14 +203,14 @@ class HuggingFaceLLM(BaseLLM):
         ]
 
         # Render the model-specific chat template into plain text first
-        text_input = self.tokenizer.apply_chat_template(
+        text_input: str = self.tokenizer.apply_chat_template(
             messages,
             tokenize=False,
             add_generation_prompt=True
         )
 
         # Tokenize the rendered prompt
-        model_inputs = self.tokenizer(
+        model_inputs: BatchEncoding = self.tokenizer(
             text_input,
             padding=True,
             truncation=True,
@@ -226,7 +232,7 @@ class HuggingFaceLLM(BaseLLM):
 
         # Generate output token IDs without computing gradients
         with torch.no_grad():
-            generated_token_ids = self.llm.generate(
+            generated_token_ids: torch.Tensor = self.llm.generate(
                 **model_inputs,
                 max_new_tokens=self.max_new_tokens,
                 # Parameters that control the generation outputs
@@ -238,7 +244,7 @@ class HuggingFaceLLM(BaseLLM):
             )
 
         # Remove the input prompt tokens from each generated sequence
-        generated_token_ids_trimmed = [
+        generated_token_ids_trimmed: list[torch.Tensor] = [
             output_token_ids[len(input_token_ids):]
             for input_token_ids, output_token_ids in zip(
                 model_inputs.input_ids,

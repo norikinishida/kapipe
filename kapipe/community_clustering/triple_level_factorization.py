@@ -8,7 +8,7 @@ from ..datatypes import CommunityRecord
 from .base import BaseCommunityClusterer
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class TripleLevelFactorization(BaseCommunityClusterer):
@@ -20,12 +20,12 @@ class TripleLevelFactorization(BaseCommunityClusterer):
     one community per triple, containing both head and tail nodes.
     """    
 
-    def __init__(self):
+    def __init__(self) -> None:
         pass
 
     def cluster_communities(
         self,
-        graph: nx.MultiDiGraph
+        graph: nx.DiGraph | nx.MultiDiGraph
     ) -> list[CommunityRecord]:
         """
         Apply the Triple-Level Factorization to cluster communities in a directed graph.
@@ -38,7 +38,7 @@ class TripleLevelFactorization(BaseCommunityClusterer):
 
         for head, tail, data in graph.edges(data=True):
             # Extract the relation label from the edge data
-            relation = data["relation"]
+            relation: str = data["relation"]
 
             # Add a new community record for this triple
             communities.append({
@@ -50,7 +50,7 @@ class TripleLevelFactorization(BaseCommunityClusterer):
             })
 
         # Add a virtual root community record
-        root_community = {
+        root_community: CommunityRecord = {
             "community_key": "ROOT",
             "nodes": None,
             "level": -1,

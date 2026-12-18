@@ -1,7 +1,7 @@
 from typing import Any
 
 from ... import utils
-from ...datatypes import Document
+from ...datatypes import Document, Entity
 
 
 def entity_level_fscore(
@@ -10,16 +10,16 @@ def entity_level_fscore(
     ignored_types: list[str] | None = None,
     ignored_ids: list[str] | None = None
 ) -> dict[str, Any]:
-    scores= {}
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_documents = utils.read_json(pred_path)
+        pred_documents: list[Document] = utils.read_json(pred_path)
     else:
         pred_documents = pred_path
     assert isinstance(pred_documents, list)
     if isinstance(gold_path, str):
-        gold_documents = utils.read_json(gold_path)
+        gold_documents: list[Document] = utils.read_json(gold_path)
     else:
         gold_documents = gold_path
     assert isinstance(gold_documents, list)
@@ -50,14 +50,14 @@ def _entity_level_fscore(
     ignored_types: list[str],
     ignored_ids: list[str]
 ) -> dict[str, int | float]:
-    scores = {}
+    scores: dict[str, int | float] = {}
 
-    total_count_gold_entities = 0
-    total_count_pred_entities = 0
-    total_count_correct = 0
+    total_count_gold_entities: int | float = 0
+    total_count_pred_entities: int | float = 0
+    total_count_correct: int | float = 0
     for pred_doc, gold_doc in zip(pred_documents, gold_documents):
-        pred_entities = pred_doc["entities"]
-        gold_entities = gold_doc["entities"]
+        pred_entities: list[Entity] | set[str] = pred_doc["entities"]
+        gold_entities: list[Entity] | set[str] = gold_doc["entities"]
         pred_entities = set([
             y["entity_id"] for y in pred_entities
             if (
@@ -84,16 +84,16 @@ def _entity_level_fscore(
     total_count_pred_entities = float(total_count_pred_entities)
     total_count_gold_entities = float(total_count_gold_entities)
     total_count_correct = float(total_count_correct)
-    precision = (
+    precision: float = (
         total_count_correct / total_count_pred_entities
         if total_count_pred_entities != 0 else 0.0
     )
-    recall = (
+    recall: float = (
         total_count_correct / total_count_gold_entities
         if total_count_gold_entities != 0 else 0.0
     )
     if precision + recall == 0:
-        f1 = 0.0
+        f1: float = 0.0
     else:
         f1 = 2.0 * (precision * recall) / (precision + recall)
     scores["precision"] = precision * 100.0

@@ -6,6 +6,8 @@ import os
 import numpy as np
 import torch
 from transformers import AutoTokenizer, AutoModel
+from transformers import PreTrainedModel, PreTrainedTokenizerBase, BatchEncoding
+from transformers.modeling_outputs import ModelOutput
 
 from .. import utils
 from ..datatypes import Passage
@@ -14,7 +16,7 @@ from .anns import ApproximateNearestNeighborSearch
 from .base import BasePassageRetriever
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class Contriever(BasePassageRetriever):
@@ -30,16 +32,16 @@ class Contriever(BasePassageRetriever):
         device: str = "cuda",
     ) -> None:
 
-        self.model_name = model_name
-        self.max_passage_length = max_passage_length
-        self.pooling_method = pooling_method
-        self.normalize = normalize
-        self.metric = metric
-        self.device = device
+        self.model_name: str = model_name
+        self.max_passage_length: int = max_passage_length
+        self.pooling_method: str = pooling_method
+        self.normalize: bool = normalize
+        self.metric: str = metric
+        self.device: str = device
 
         # Load the tokenizer and pretrained model
-        self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
-        self.model = AutoModel.from_pretrained(self.model_name)
+        self.tokenizer: PreTrainedTokenizerBase = AutoTokenizer.from_pretrained(self.model_name)
+        self.model: PreTrainedModel = AutoModel.from_pretrained(self.model_name)
    
         # Switch model to evaluation mode
         self.model.eval()
@@ -51,7 +53,7 @@ class Contriever(BasePassageRetriever):
         self.model = self.model.half()
 
         # Initialize the FAISS-based nearest-neighbor search tool
-        self.anns = ApproximateNearestNeighborSearch(
+        self.anns: ApproximateNearestNeighborSearch = ApproximateNearestNeighborSearch(
             gpu_id=-1,
             metric=self.metric,
         )
@@ -70,20 +72,20 @@ class Contriever(BasePassageRetriever):
         logger.info(f"Embedding {len(passages)} passages ...")
 
         # Start measuring passage-encoding time
-        sw = StopWatch()
+        sw: StopWatch = StopWatch()
         sw.start("passage_embedding")
 
         # Obtain the embedding dimension from the loaded model
         embedding_dim: int = self.model.config.hidden_size
 
         # Allocate the complete embedding matrix on CPU
-        passage_embeddings = torch.zeros(
+        passage_embeddings: torch.Tensor = torch.zeros(
             (len(passages), embedding_dim),
             dtype=torch.float32,
         )
 
         # Calculate the number of batches required
-        n_batches = (len(passages) + batch_size - 1) // batch_size
+        n_batches: int = (len(passages) + batch_size - 1) // batch_size
         logger.info(f"Number of batches: {n_batches}")
 
         for batch_i, start_i in enumerate(
@@ -91,16 +93,16 @@ class Contriever(BasePassageRetriever):
             1
         ):
             # Select one passage batch
-            batch = passages[start_i : start_i + batch_size]
+            batch: list[Passage] = passages[start_i : start_i + batch_size]
 
             # Combine each passage title and text
-            batch_texts = [
+            batch_texts: list[str] = [
                 utils.create_text_from_passage(passage=p, sep=" ")
                 for p in batch
             ]
 
             # Encode the batch and store its embeddings on CPU
-            batch_embeddings= (
+            batch_embeddings: torch.Tensor = (
                 self.encode_texts(batch_texts)
                 .to(torch.float32)
                 .cpu()
@@ -117,7 +119,7 @@ class Contriever(BasePassageRetriever):
                 )
 
         # Convert the passage embeddings to a NumPy array for FAISS
-        passage_embeddings = passage_embeddings.numpy()
+        passage_embeddings_as_array: np.ndarray = passage_embeddings.numpy()
 
         # Finish measuring passage-encoding time
         logger.info("Completed passage embedding")
@@ -129,15 +131,15 @@ class Contriever(BasePassageRetriever):
         # Build the ANN index from passage embeddings
         logger.info(
             "Building index from %d passage embeddings ...",
-            len(passage_embeddings),
+            len(passage_embeddings_as_array),
         )
-        self.anns.make_index(passage_vectors=passage_embeddings)
+        self.anns.make_index(passage_vectors=passage_embeddings_as_array)
         logger.info("Completed indexing")
 
         # Save passages, passage embeddings, and the ANN index
         self.save_index(
             passages=passages,
-            passage_embeddings=passage_embeddings,
+            passage_embeddings=passage_embeddings_as_array,
             index_dir=index_dir,
         )
 
@@ -150,7 +152,7 @@ class Contriever(BasePassageRetriever):
         with torch.no_grad():
 
             # Tokenize the texts and move the tensors to the selected GPU
-            model_input = self.tokenizer(
+            model_input: BatchEncoding = self.tokenizer(
                 texts,
                 max_length=self.max_passage_length,
                 padding=True,
@@ -159,9 +161,9 @@ class Contriever(BasePassageRetriever):
             ).to(self.device)
 
             # Encode the tokenized texts
-            model_output = self.model(**model_input)
-            token_embeddings = model_output["last_hidden_state"]
-            attention_mask = model_input["attention_mask"]
+            model_output: ModelOutput = self.model(**model_input)
+            token_embeddings: torch.Tensor = model_output["last_hidden_state"]
+            attention_mask: torch.Tensor = model_input["attention_mask"]
 
             # Set padding-token embeddings to zero before pooling
             token_embeddings = token_embeddings.masked_fill(
@@ -171,7 +173,7 @@ class Contriever(BasePassageRetriever):
 
             # Pool the token embeddings to get text embeddings
             if self.pooling_method == "average":
-                text_embeddings = (
+                text_embeddings: torch.Tensor = (
                     token_embeddings.sum(dim=1)
                     / attention_mask.sum(dim=1)[..., None]
                 )
@@ -239,7 +241,7 @@ class Contriever(BasePassageRetriever):
 
         # Load the saved ANN index if it exists;
         # otherwise, build it from passage embeddings
-        index_file = os.path.join(index_dir, "index.faiss")
+        index_file: str = os.path.join(index_dir, "index.faiss")
         if os.path.exists(index_file):
             self.anns.load(index_file)
         else:
@@ -248,7 +250,7 @@ class Contriever(BasePassageRetriever):
 
             # Load the passage embeddings
             logger.info(f"Loading passages embeddings from {index_dir}") 
-            passage_embeddings = np.load(
+            passage_embeddings: np.ndarray = np.load(
                 os.path.join(index_dir, "passage_embeddings.npy")
             )
             logger.info(f"Loaded {len(passage_embeddings)} passage embeddings")
@@ -302,7 +304,7 @@ class Contriever(BasePassageRetriever):
             )
 
         # Encode queries and convert them to the ANN input format
-        query_embeddings = (
+        query_embeddings: np.ndarray = (
             self.encode_texts(queries)
             .cpu()
             .numpy()
@@ -310,6 +312,8 @@ class Contriever(BasePassageRetriever):
         )
 
         # Search the ANN index for each query
+        batch_indices: list[list[int]]
+        batch_scores: list[list[float]]
         batch_indices, _, batch_scores = self.anns.search(
             query_vectors=query_embeddings,
             top_k=top_k
@@ -326,7 +330,7 @@ class Contriever(BasePassageRetriever):
                     continue
 
                 # Add the retrieval score and one-based rank
-                passage = self.passages[i] | {
+                passage: Passage = self.passages[i] | {
                     "score": float(score),
                     "rank": len(passages_for_query) + 1,
                 }

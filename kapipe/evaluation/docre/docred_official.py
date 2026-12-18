@@ -4,9 +4,10 @@ import os
 from typing import Any
 
 from ... import utils
+from ...datatypes import Document, Triple
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 def to_official(
@@ -16,13 +17,13 @@ def to_official(
     """
         Modified from the code: https://github.com/wzhouad/ATLOP
     """
-    preds = utils.read_json(input_path)
-    triples = []
+    preds: list[Document] = utils.read_json(input_path)
+    triples: list[dict[str, Any]] = []
     for pred in preds:
-        doc_key = pred["doc_key"]
-        triples_local = pred["relations"]
+        doc_key: str = pred["doc_key"]
+        triples_local: list[Triple] = pred["relations"]
         for y in triples_local:
-            dct = {
+            dct: dict[str, Any] = {
                 "title": doc_key,
                 "h_idx": y["arg1"],
                 "t_idx": y["arg2"],
@@ -59,7 +60,7 @@ def gen_train_facts(
     data_file_name: str,
     truth_dir: str
 ) -> set[tuple[str, str, str]]:
-    fact_file_name = data_file_name[data_file_name.find("train_"):]
+    fact_file_name: str = data_file_name[data_file_name.find("train_"):]
     fact_file_name = os.path.join(
         truth_dir,
         fact_file_name.replace(".json", ".fact")
@@ -68,19 +69,19 @@ def gen_train_facts(
 
     if os.path.exists(fact_file_name):
         logger.info(f"Found {fact_file_name}")
-        fact_in_train = set([])
-        triples = json.load(open(fact_file_name))
+        fact_in_train: set[tuple[str, str, str]] = set([])
+        triples: list[list[str]] = json.load(open(fact_file_name))
         for x in triples:
             fact_in_train.add(tuple(x))
         return fact_in_train
 
     logger.info(f"Creating {fact_file_name} ...")
     fact_in_train = set([])
-    ori_data = json.load(open(data_file_name))
+    ori_data: list[dict[str, Any]] = json.load(open(data_file_name))
     for data in ori_data:
-        vertexSet = data['vertexSet']
+        vertexSet: list[list[dict[str, Any]]] = data['vertexSet']
         for label in data['labels']:
-            rel = label['r']
+            rel: str = label['r']
             for n1 in vertexSet[label['h']]:
                 for n2 in vertexSet[label['t']]:
                     fact_in_train.add((n1['name'], n2['name'], rel))
@@ -100,65 +101,65 @@ def official_evaluate(
         Adapted from the official evaluation code
     '''
     # e.g., /path/to/data/docred/original/ref
-    truth_dir = os.path.join(original_data_dir, 'ref')
+    truth_dir: str = os.path.join(original_data_dir, 'ref')
 
     if not os.path.exists(truth_dir):
         os.makedirs(truth_dir)
 
     # e.g., /path/to/data/docred/original/train_annotated.json
     #   -> /path/to/data/docred/original/ref/train_annotated.fact
-    fact_in_train_annotated = gen_train_facts(
+    fact_in_train_annotated: set[tuple[str, str, str]] = gen_train_facts(
         os.path.join(original_data_dir, train_file_name),
         truth_dir
     )
     # e.g., /path/to/data/docred/original/train_distant.json
     #   -> /path/to/data/docred/original/ref/train_distant.fact
-    fact_in_train_distant = gen_train_facts(
+    fact_in_train_distant: set[tuple[str, str, str]] = gen_train_facts(
         os.path.join(original_data_dir, "train_distant.json"),
         truth_dir
     )
 
-    truth = json.load(open(os.path.join(original_data_dir, dev_file_name)))
+    truth: list[dict[str, Any]] = json.load(open(os.path.join(original_data_dir, dev_file_name)))
 
-    std = {}
-    tot_evidences = 0
-    titleset = set([])
+    std: dict[tuple[str, str, int, int], set[int]] = {}
+    tot_evidences: int = 0
+    titleset: set[str] = set([])
 
-    title2vectexSet = {}
+    title2vectexSet: dict[str, list[list[dict[str, Any]]]] = {}
 
     for x in truth:
-        title = x['title']
+        title: str = x['title']
         titleset.add(title)
 
-        vertexSet = x['vertexSet']
+        vertexSet: list[list[dict[str, Any]]] = x['vertexSet']
         title2vectexSet[title] = vertexSet
 
         for label in x['labels']:
-            r = label['r']
-            h_idx = label['h']
-            t_idx = label['t']
+            r: str = label['r']
+            h_idx: int = label['h']
+            t_idx: int = label['t']
             std[(title, r, h_idx, t_idx)] = set(label['evidence'])
             tot_evidences += len(label['evidence'])
 
-    tot_relations = len(std)
+    tot_relations: int = len(std)
     triples.sort(key=lambda x: (x['title'], x['h_idx'], x['t_idx'], x['r']))
-    submission_answer = [triples[0]]
+    submission_answer: list[dict[str, Any]] = [triples[0]]
     for i in range(1, len(triples)):
-        x = triples[i]
-        y = triples[i - 1]
+        x: dict[str, Any] = triples[i]
+        y: dict[str, Any] = triples[i - 1]
         if (
             (x['title'], x['h_idx'], x['t_idx'], x['r'])
             != (y['title'], y['h_idx'], y['t_idx'], y['r'])
         ):
             submission_answer.append(triples[i])
 
-    correct_re = 0
-    correct_evidence = 0
-    pred_evi = 0
+    correct_re: int = 0
+    correct_evidence: int = 0
+    pred_evi: int = 0
 
-    correct_in_train_annotated = 0
-    correct_in_train_distant = 0
-    titleset2 = set([])
+    correct_in_train_annotated: int = 0
+    correct_in_train_distant: int = 0
+    titleset2: set[str] = set([])
     for x in submission_answer:
         title = x['title']
         h_idx = x['h_idx']
@@ -170,15 +171,17 @@ def official_evaluate(
         vertexSet = title2vectexSet[title]
 
         if 'evidence' in x:
-            evi = set(x['evidence'])
+            evi: set[int] = set(x['evidence'])
         else:
             evi = set([])
         pred_evi += len(evi)
 
         if (title, r, h_idx, t_idx) in std:
             correct_re += 1
-            stdevi = std[(title, r, h_idx, t_idx)]
+            stdevi: set[int] = std[(title, r, h_idx, t_idx)]
             correct_evidence += len(stdevi & evi)
+            in_train_annotated: bool
+            in_train_distant: bool
             in_train_annotated = in_train_distant = False
             for n1 in vertexSet[h_idx]:
                 for n2 in vertexSet[t_idx]:
@@ -193,46 +196,46 @@ def official_evaluate(
                 correct_in_train_distant += 1
 
     # Relation precision/recall/f1
-    re_p = 1.0 * correct_re / len(submission_answer)
-    re_r = 1.0 * correct_re / tot_relations
+    re_p: float = 1.0 * correct_re / len(submission_answer)
+    re_r: float = 1.0 * correct_re / tot_relations
     if re_p + re_r == 0:
-        re_f1 = 0
+        re_f1: float = 0
     else:
         re_f1 = 2.0 * re_p * re_r / (re_p + re_r)
 
     # Evidence precision/recall/f1
-    evi_p = 1.0 * correct_evidence / pred_evi if pred_evi > 0 else 0
-    evi_r = 1.0 * correct_evidence / tot_evidences
+    evi_p: float = 1.0 * correct_evidence / pred_evi if pred_evi > 0 else 0
+    evi_r: float = 1.0 * correct_evidence / tot_evidences
     if evi_p + evi_r == 0:
-        evi_f1 = 0
+        evi_f1: float = 0
     else:
         evi_f1 = 2.0 * evi_p * evi_r / (evi_p + evi_r)
 
     # Ign Relation precision/recall/f1
-    re_p_ignore_train_annotated = (
+    re_p_ignore_train_annotated: float = (
         1.0 * (correct_re - correct_in_train_annotated)
         / (len(submission_answer) - correct_in_train_annotated + 1e-5)
     )
-    re_p_ignore_train = (
+    re_p_ignore_train: float = (
         1.0 * (correct_re - correct_in_train_distant)
         / (len(submission_answer) - correct_in_train_distant + 1e-5)
     )
     if re_p_ignore_train_annotated + re_r == 0:
-        re_f1_ignore_train_annotated = 0
+        re_f1_ignore_train_annotated: float = 0
     else:
         re_f1_ignore_train_annotated = (
             2.0 * re_p_ignore_train_annotated * re_r
             / (re_p_ignore_train_annotated + re_r)
         )
     if re_p_ignore_train + re_r == 0:
-        re_f1_ignore_train = 0
+        re_f1_ignore_train: float = 0
     else:
         re_f1_ignore_train = (
             2.0 * re_p_ignore_train * re_r / (re_p_ignore_train + re_r)
         )
 
     # return re_f1, evi_f1, re_f1_ignore_train_annotated, re_f1_ignore_train
-    scores = {}
+    scores: dict[str, Any] = {}
     scores["standard"] = {
         "total_count_pred": len(submission_answer),
         "total_count_gold": tot_relations,

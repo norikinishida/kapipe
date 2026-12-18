@@ -12,13 +12,13 @@ def mean_reciprocal_rank(
 
     # Load
     if isinstance(pred_path, str):
-        pred_passages_for_questions = utils.read_json(pred_path)
+        pred_passages_for_questions: list[PassagesForOneExample] = utils.read_json(pred_path)
     else:
         pred_passages_for_questions = pred_path
     assert isinstance(pred_passages_for_questions, list)
 
     if isinstance(gold_path, str):
-        gold_passages_for_questions = utils.read_json(gold_path)
+        gold_passages_for_questions: list[PassagesForOneExample] = utils.read_json(gold_path)
     else:
         gold_passages_for_questions = gold_path
     assert isinstance(gold_passages_for_questions, list)
@@ -50,14 +50,14 @@ def _mean_reciprocal_rank(
         pred_passages_for_questions, gold_passages_for_questions
     ):
         # Extract predicted passage keys for the current document
-        pred_passage_keys = [
+        pred_passage_keys: list[str] = [
             p["passage_key"]
             for p in pred_passages_for_question["passages"]
         ]
 
         # Remove duplicate predicted passage keys while preserving order
-        unique_pred_passage_keys = []
-        seen_pred_passage_keys = set()
+        unique_pred_passage_keys: list[str] = []
+        seen_pred_passage_keys: set[str] = set()
         for pred_passage_key in pred_passage_keys:
             if pred_passage_key in seen_pred_passage_keys:
                 continue
@@ -67,14 +67,14 @@ def _mean_reciprocal_rank(
 
         # Extract gold passage keys for the current document
         # and convert to a set for fast lookup.
-        gold_passage_keys = [
+        gold_passage_keys: list[str] | set[str] = [
             p["passage_key"]
             for p in gold_passages_for_question["passages"]
         ]
         gold_passage_keys = set(gold_passage_keys)
 
         # Compute reciprocal rank for the current document
-        rr = 0.0
+        rr: float = 0.0
         for rank, pid in enumerate(pred_passage_keys, 1):
             if pid in gold_passage_keys:
                 rr = 1.0 / rank
@@ -82,8 +82,8 @@ def _mean_reciprocal_rank(
         reciprocal_ranks.append(rr)
 
     # Compute mean reciprocal rank across all documents
-    sum_ = sum(reciprocal_ranks)
-    n = len(reciprocal_ranks)
+    sum_: float = sum(reciprocal_ranks)
+    n: int = len(reciprocal_ranks)
     scores["mean_reciprocal_rank"] = (sum_ / n if n != 0 else 0.0) * 100.0
 
     return scores

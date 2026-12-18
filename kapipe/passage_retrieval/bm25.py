@@ -22,9 +22,9 @@ class BM25(BasePassageRetriever):
         b: float = 0.75
     ) -> None:
 
-        self.tokenizer = tokenizer
-        self.k1 = float(k1)
-        self.b = float(b)
+        self.tokenizer: Callable[[str], list[str]] = tokenizer
+        self.k1: float = float(k1)
+        self.b: float = float(b)
         # self.eps = 0.25
 
         # Initialize index data
@@ -34,7 +34,7 @@ class BM25(BasePassageRetriever):
         self.term_freq_mat: sp.csr_matrix | None = None
         self.idf_vector: np.ndarray | None = None
         self.passage_len_vector: np.ndarray | None = None
-        self.inv_avg_passage_len: float | None = None
+        self.inv_avg_passage_len: float | np.float64 | None = None
         self.factor1: float | None = None
         self.factor2: np.ndarray | None = None
 
@@ -50,7 +50,7 @@ class BM25(BasePassageRetriever):
         self.n_passages = len(passages)
 
         # Tokenize passage titles and texts
-        tokenized_passages = [
+        tokenized_passages: list[list[str]] = [
             self.tokenizer(
                 utils.create_text_from_passage(passage=p, sep=" ")
             )
@@ -58,7 +58,7 @@ class BM25(BasePassageRetriever):
         ]
 
         # Build the vocabulary
-        counter = Counter(utils.flatten_lists(tokenized_passages))
+        counter: Counter[str] = Counter(utils.flatten_lists(tokenized_passages))
         self.word_to_id = {
             word: wid
             for wid, word in enumerate(counter.keys())
@@ -71,14 +71,14 @@ class BM25(BasePassageRetriever):
 
         # Count the number of passages containing each word
         # (vocab_size,)
-        n_passages_vector = np.zeros(len(self.word_to_id))
+        n_passages_vector: np.ndarray = np.zeros(len(self.word_to_id))
         for p_i, tokens in enumerate(tokenized_passages):
             # Count word frequencies in one passage
-            word_to_freq = Counter(tokens)
+            word_to_freq: Counter[str] = Counter(tokens)
 
             # Store the nonzero term frequencies
             for word, freq in word_to_freq.items():
-                word_id = self.word_to_id[word]
+                word_id: int = self.word_to_id[word]
                 j_indices.append(word_id)
                 values.append(freq)
                 n_passages_vector[word_id] += 1
@@ -87,19 +87,19 @@ class BM25(BasePassageRetriever):
             indptr.append(len(j_indices))
 
         # Convert sparse matrix data to NumPy arrays
-        indptr = np.asarray(indptr)
-        j_indices = np.asarray(j_indices)
-        values = np.asarray(values)
+        indptr_as_array: np.ndarray = np.asarray(indptr)
+        j_indices_as_array: np.ndarray = np.asarray(j_indices)
+        values_as_array: np.ndarray = np.asarray(values)
 
         # construct the passage-term frequency matrix
         self.term_freq_mat = sp.csr_matrix(
-            (values, j_indices, indptr),
-            shape=(len(indptr) - 1, len(self.word_to_id))
+            (values_as_array, j_indices_as_array, indptr_as_array),
+            shape=(len(indptr_as_array) - 1, len(self.word_to_id))
         )
 
         # Compute the IDF for each word
         # (vocab_size,)
-        idf_vector = (
+        idf_vector: np.ndarray = (
             np.log(float(self.n_passages) - n_passages_vector + 0.5)
             - np.log(n_passages_vector + 0.5)
         )
@@ -110,21 +110,21 @@ class BM25(BasePassageRetriever):
 
         # Compute the inverse average passage length
         # (n_passages,)
-        passage_len_vector = np.zeros(self.n_passages)
+        passage_len_vector: np.ndarray = np.zeros(self.n_passages)
         for p_i, tokens in enumerate(tokenized_passages):
             passage_len_vector[p_i] = len(tokens)
 
         # Compute the inverse average passage length
-        avg_passage_len = np.mean(passage_len_vector)
-        inv_avg_passage_len = 1.0 / avg_passage_len
+        avg_passage_len: np.float64 = np.mean(passage_len_vector)
+        inv_avg_passage_len: np.float64 = 1.0 / avg_passage_len
 
         self.passage_len_vector = passage_len_vector
         self.inv_avg_passage_len = inv_avg_passage_len
 
         # Precompute query-independent BM25 factors
         # (n_passages,)
-        factor1 = self.k1 + 1.0
-        factor2 = self.k1 * (
+        factor1: float = self.k1 + 1.0
+        factor2: np.ndarray = self.k1 * (
             1.0 - self.b + self.b * passage_len_vector * inv_avg_passage_len
         )
         self.factor1 = factor1
@@ -210,7 +210,7 @@ class BM25(BasePassageRetriever):
         )
 
         # Load dense arrays and scalar values
-        arrays = np.load(
+        arrays: np.lib.npyio.NpzFile = np.load(
             os.path.join(index_dir, "bm25.npz")
         )
 
@@ -230,7 +230,7 @@ class BM25(BasePassageRetriever):
 
         batch_passages: list[list[Passage]] = []
         for query in queries:
-            passages = self._search_one(
+            passages: list[Passage] = self._search_one(
                 query=query,
                 top_k=top_k
             )
@@ -249,7 +249,7 @@ class BM25(BasePassageRetriever):
 
         # Compute scores for all passages
         # (n_passages,)
-        scores = self.get_scores(query)
+        scores: np.ndarray = self.get_scores(query)
 
         # In the context of Entity Disambiguation (or Entity Linking),
         # each entity may have multiple passages (e.g., corresponding to different synonyms),
@@ -259,15 +259,15 @@ class BM25(BasePassageRetriever):
         # This ensures that the final top-k results do not contain duplicate entity_id.
 
         # Sort passages by descending scores
-        sorted_indices = np.argsort(scores)[::-1]
+        sorted_indices: np.ndarray = np.argsort(scores)[::-1]
 
         # Keep only the highest-ranked passage for each unique ID
-        top_k_indices = []
-        seen_ids = set()
+        top_k_indices: list[int] = []
+        seen_ids: set[str | int] = set()
         for index in sorted_indices:
             index = int(index)
-            passage = self.passages[index]
-            entity_id = passage.get("entity_id", index)
+            passage: Passage = self.passages[index]
+            entity_id: str | int = passage.get("entity_id", index)
 
             if entity_id not in seen_ids:
                 top_k_indices.append(index)
@@ -305,10 +305,10 @@ class BM25(BasePassageRetriever):
             )
 
         # Tokenize the query
-        query_tokens = self.tokenizer(query)
+        query_tokens: list[str] = self.tokenizer(query)
 
         # Map known query words to vocabulary IDs
-        query_token_ids = np.asarray(
+        query_token_ids: np.ndarray = np.asarray(
             [
                 self.word_to_id.get(q, -1)
                 for q in query_tokens
@@ -322,23 +322,23 @@ class BM25(BasePassageRetriever):
 
         # Extract IDFs for query words
         # (query_len,)
-        subset_idf_vector = self.idf_vector[query_token_ids]
+        subset_idf_vector: np.ndarray = self.idf_vector[query_token_ids]
 
         # Extract term frequencies for query words
         # (n_passages, query_len)
-        subset_term_freq_mat = self.term_freq_mat[:, query_token_ids]
-        subset_term_freq_mat = subset_term_freq_mat.toarray()
+        subset_term_freq_mat: sp.csr_matrix = self.term_freq_mat[:, query_token_ids]
+        subset_term_freq_mat_as_dense: np.ndarray = subset_term_freq_mat.toarray()
 
         # Compute BM25 scores
         # score = sum( idf * tf * (k1 + 1) / (tf + k1 * (1 - b + b * len / avg_len)) )
         # (n_passages, query_len)
-        A = subset_term_freq_mat * self.factor1
+        A: np.ndarray = subset_term_freq_mat_as_dense * self.factor1
         # (n_passages, query_len)
-        B = subset_term_freq_mat + self.factor2[:, None]
+        B: np.ndarray = subset_term_freq_mat_as_dense + self.factor2[:, None]
         # (n_passages, query_len)
-        C = A / B
+        C: np.ndarray = A / B
         # (n_passages,)
-        scores = np.dot(C, subset_idf_vector)
+        scores: np.ndarray = np.dot(C, subset_idf_vector)
 
         return scores
 

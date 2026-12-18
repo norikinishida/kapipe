@@ -10,14 +10,16 @@ import jsonlines
 import numpy as np
 import torch
 import torch.nn as nn
+from torch.nn import Parameter
 from transformers import AutoModel
 from transformers import AutoTokenizer
+from transformers import PreTrainedModel, PreTrainedTokenizer, BatchEncoding
 from transformers.modeling_outputs import ModelOutput
 from tqdm import tqdm
 
 from .. import evaluation
 from .. import utils
-from ..datatypes import Document, Triple
+from ..datatypes import Document, Triple, EntityPage, Mention, Entity
 from ..nn_utils import (
     make_mlp,
     FocalLoss,
@@ -29,12 +31,12 @@ from ..utils import BestScoreHolder
 from .base import BaseDocRE
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
-HEAD_ENTITY_SLOT = "@@@HEAD###"
-TAIL_ENTITY_SLOT = "@@@TAIL###"
-TRIPLE_TO_QUESTION_TEMPLATES = {
+HEAD_ENTITY_SLOT: str = "@@@HEAD###"
+TAIL_ENTITY_SLOT: str = "@@@TAIL###"
+TRIPLE_TO_QUESTION_TEMPLATES: dict[str, dict[str, str]] = {
     "cdr": {
         "CID": "Does @@@HEAD### induce @@@TAIL### ?"
     },
@@ -60,14 +62,14 @@ class MAQA(BaseDocRE):
     ) -> "MAQA":
 
         # Resolve the public identifier to the corresponding local snapshot
-        snapshot_path = resolve_snapshot_path(
+        snapshot_path: str = resolve_snapshot_path(
             component_name="docre",
             method_name="ma_qa",
             identifier=identifier,
         )
 
         # Load the extractor from the resolved snapshot
-        extractor = cls.from_snapshot(
+        extractor: MAQA = cls.from_snapshot(
             snapshot_path=snapshot_path,
             device=device,
         )
@@ -85,10 +87,10 @@ class MAQA(BaseDocRE):
     ) -> "MAQA":
 
         # Define the default paths for the resources in the snapshot
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/answers.vocab.txt"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/answers.vocab.txt"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
 
         # Load the component configuration
         component_config: dict[str, Any] = utils.read_json(component_config_path)
@@ -96,7 +98,7 @@ class MAQA(BaseDocRE):
         logger.info(utils.pretty_format_dict(component_config))
 
         # Initialize the extractor from explicit snapshot resources
-        extractor = cls(
+        extractor: MAQA = cls(
             # Internal
             **component_config,
             vocab_answer=vocab_path,
@@ -141,35 +143,35 @@ class MAQA(BaseDocRE):
         # Optional
         device: str = "cuda",
         **unused_kwargs: object,
-    ):
+    ) -> None:
         logger.info("########## MAQA Initialization Starts ##########")
 
-        self.model_name = model_name
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.dropout_rate = dropout_rate
-        self.loss_function_name = loss_function_name
-        self.focal_loss_gamma = focal_loss_gamma
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
+        self.model_name: str = model_name
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.dropout_rate: float = dropout_rate
+        self.loss_function_name: str = loss_function_name
+        self.focal_loss_gamma: float | None = focal_loss_gamma
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
 
-        self.use_mention_as_canonical_name = use_mention_as_canonical_name
-        self.dataset_name = dataset_name
+        self.use_mention_as_canonical_name: bool = use_mention_as_canonical_name
+        self.dataset_name: str = dataset_name
 
         # Load the answer vocabulary
         if isinstance(vocab_answer, str):
-            vocab_path = vocab_answer
+            vocab_path: str = vocab_answer
             vocab_answer = utils.read_vocab(vocab_path)
             logger.info(f"Loaded answer type vocabulary from {vocab_path}")
-        self.vocab_answer = vocab_answer
-        self.ivocab_answer = {
+        self.vocab_answer: dict[str, int] = vocab_answer
+        self.ivocab_answer: dict[int, str] = {
             answer_id: answer
             for answer, answer_id in self.vocab_answer.items()
         }
 
         # Load the entity dictionary
         logger.info(f"Loading entity dictionary from {entity_dict_path}")
-        self.entity_dict = {
+        self.entity_dict: dict[str, EntityPage] = {
             epage["entity_id"]: epage
             for epage in utils.read_json(entity_dict_path)
         }
@@ -180,7 +182,7 @@ class MAQA(BaseDocRE):
 
         # Initialize the model
         if self.model_name == "ma_qa_model":
-            self.model = MAQAModel(
+            self.model: MAQAModel = MAQAModel(
                 bert_pretrained_model_name_or_path=(
                     self.bert_pretrained_model_name_or_path
                 ),
@@ -222,10 +224,10 @@ class MAQA(BaseDocRE):
     ) -> None:
         """Save the model parameters, configuration, answer vocabulary, and entity dictionary to the specified snapshot path."""
 
-        model_path = snapshot_path + "/model.pt"
-        component_config_path = snapshot_path + "/component_config.json"
-        vocab_path = snapshot_path + "/answers.vocab.txt"
-        entity_dict_path = snapshot_path + "/entity_dict.json"
+        model_path: str = snapshot_path + "/model.pt"
+        component_config_path: str = snapshot_path + "/component_config.json"
+        vocab_path: str = snapshot_path + "/answers.vocab.txt"
+        entity_dict_path: str = snapshot_path + "/entity_dict.json"
 
         component_config: dict[str, Any] = {
              "model_name": self.model_name,
@@ -252,24 +254,24 @@ class MAQA(BaseDocRE):
         self,
         document: Document,
         qa_index: int
-    ) -> tuple[torch.Tensor, torch.Tensor]:
+    ) -> tuple[torch.Tensor, float]:
         """Compute the loss for a given document and QA index."""
 
         # Switch to training mode
         self.model.train()
 
         # Preprocess the document
-        preprocessed_data = self.model.preprocess(document=document)
+        preprocessed_data: dict[str, Any] = self.model.preprocess(document=document)
 
         # Tensorize the preprocessed data
-        model_input = self.model.tensorize(
+        model_input: dict[str, Any] = self.model.tensorize(
             preprocessed_data=preprocessed_data,
             qa_index=qa_index,
             compute_loss=True
         )
 
         # Forward pass through the model
-        model_output = self.model.forward(**model_input)
+        model_output: ModelOutput = self.model.forward(**model_input)
 
         return (
             model_output.loss,
@@ -284,22 +286,22 @@ class MAQA(BaseDocRE):
             self.model.eval()
 
             # Preprocess the document
-            preprocessed_data = self.model.preprocess(document=document)
+            preprocessed_data: dict[str, Any] = self.model.preprocess(document=document)
 
             # Generate triples iteratively
             triples: list[Triple] = []
-            qas = preprocessed_data["qas"]
+            qas: list[QATuple] = preprocessed_data["qas"]
             for qa_index in range(len(qas)):
                 # Tensorize the preprocessed data
-                model_input = self.model.tensorize(
+                model_input: dict[str, Any] = self.model.tensorize(
                     preprocessed_data=preprocessed_data,
                     qa_index=qa_index,
                     compute_loss=False
                 )
 
                 # Forward pass through the model
-                model_output = self.model.forward(**model_input)
-                logits = model_output.logits # (1, n_answers)
+                model_output: ModelOutput = self.model.forward(**model_input)
+                logits: torch.Tensor = model_output.logits # (1, n_answers)
 
                 # Structurize the logits into triples
                 pred_answer_label: int = (
@@ -307,6 +309,9 @@ class MAQA(BaseDocRE):
                 )
                 pred_answer: str = self.ivocab_answer[pred_answer_label]
                 if pred_answer_label != 0:
+                    head_entity_i: int
+                    relation: str
+                    tail_entity_i: int
                     head_entity_i, relation, tail_entity_i = (
                         qas[qa_index].triple
                     )
@@ -319,7 +324,7 @@ class MAQA(BaseDocRE):
                     })
 
             # Integrate the triples into the document
-            result_document = copy.deepcopy(document)
+            result_document: Document = copy.deepcopy(document)
             result_document["relations"] = triples
 
             return result_document
@@ -332,12 +337,12 @@ class MAQA(BaseDocRE):
 
 class MAQATrainer:
 
-    def __init__(self, base_output_path: str):
-        self.base_output_path = base_output_path
-        self.paths = self.get_paths()
+    def __init__(self, base_output_path: str) -> None:
+        self.base_output_path: str = base_output_path
+        self.paths: dict[str, str] = self.get_paths()
 
     def get_paths(self) -> dict[str, str]:
-        paths = {}
+        paths: dict[str, str] = {}
 
         # configurations
         paths["snapshot_path"] = self.base_output_path
@@ -369,10 +374,10 @@ class MAQATrainer:
         # Cache the gold training triples for Ign evaluation
         if split == "train":
             if not os.path.exists(self.paths["gold_train_triples_path"]):
-                gold_train_triples = []
+                gold_train_triples: list[tuple[str, str, str]] = []
                 for document in tqdm(documents, desc="dataset setup"):
-                    mentions = document["mentions"]
-                    entity_index_to_mention_names = {
+                    mentions: list[Mention] = document["mentions"]
+                    entity_index_to_mention_names: dict[int, list[str]] = {
                         e_i: [
                             mentions[m_i]["name"]
                             for m_i in e["mention_indices"]
@@ -380,13 +385,13 @@ class MAQATrainer:
                         for e_i, e in enumerate(document["entities"])
                     }
                     for triple in document["relations"]:
-                        arg1_entity_i = triple["arg1"]
-                        rel = triple["relation"]
-                        arg2_entity_i = triple["arg2"]
-                        arg1_mention_names = entity_index_to_mention_names[
+                        arg1_entity_i: int = triple["arg1"]
+                        rel: str = triple["relation"]
+                        arg2_entity_i: int = triple["arg2"]
+                        arg1_mention_names: list[str] = entity_index_to_mention_names[
                             arg1_entity_i
                         ]
-                        arg2_mention_names = entity_index_to_mention_names[
+                        arg2_mention_names: list[str] = entity_index_to_mention_names[
                             arg2_entity_i
                         ]
                         for arg1_mention_name in arg1_mention_names:
@@ -406,11 +411,11 @@ class MAQATrainer:
 
         # Cache the gold annotations for evaluation
         if split !=  "train" and with_gold_annotations:
-            gold_path = self.paths[f"{split}_gold_path"]
+            gold_path: str = self.paths[f"{split}_gold_path"]
             if not os.path.exists(gold_path):
-                gold_documents = []
+                gold_documents: list[Document] = []
                 for document in tqdm(documents, desc="dataset setup"):
-                    gold_doc = copy.deepcopy(document)
+                    gold_doc: Document = copy.deepcopy(document)
                     gold_documents.append(gold_doc)
                 utils.write_json(gold_path, gold_documents)
                 logger.info(f"Saved the gold annotations for evaluation in {gold_path}")
@@ -441,7 +446,7 @@ class MAQATrainer:
         # Setup
         ##################
 
-        train_doc_indices = np.arange(len(train_documents))
+        train_doc_indices: np.ndarray = np.arange(len(train_documents))
 
         # We expand the training documents for each QA level,
         # because each document consists of the different number of QAs.
@@ -450,40 +455,40 @@ class MAQATrainer:
         pos_train_tuples: list[tuple[int,int]] = []
         neg_train_tuples: list[tuple[int,int]] = []
         for doc_i in train_doc_indices:
-            document = train_documents[doc_i]
-            preprocessed_data = extractor.preprocessor.preprocess(
+            document: Document = train_documents[doc_i]
+            preprocessed_data: dict[str, Any] = extractor.preprocessor.preprocess(
                 document=document
             )
-            qas = preprocessed_data["qas"]
+            qas: list[QATuple] = preprocessed_data["qas"]
             for qa_i in range(len(qas)):
-                answer: str = qas[qa_i].answer
+                answer: str | None = qas[qa_i].answer
                 if answer == "Yes":
                     pos_train_tuples.append((doc_i, qa_i))
                 elif answer == "No":
                     neg_train_tuples.append((doc_i, qa_i))
                 else:
                     raise Exception(f"Invalid answer: {answer}")
-        n_pos_train = len(pos_train_tuples)
-        n_neg_train_before_sampling = len(neg_train_tuples)
+        n_pos_train: int = len(pos_train_tuples)
+        n_neg_train_before_sampling: int = len(neg_train_tuples)
 
         # Then, perform negative-question sampling
         if n_negative_samples > 0:
-            perm = np.random.permutation(len(neg_train_tuples))
+            perm: np.ndarray = np.random.permutation(len(neg_train_tuples))
             perm = perm[
                 0 : len(pos_train_tuples) * n_negative_samples
             ]
             neg_train_tuples = [neg_train_tuples[i] for i in perm]
-        n_neg_train_after_sampling = len(neg_train_tuples)
+        n_neg_train_after_sampling: int = len(neg_train_tuples)
 
         # Finally, concatenate the positive and negative tuples
-        train_doc_index_and_qa_index_tuples = pos_train_tuples + neg_train_tuples
+        train_doc_index_and_qa_index_tuples: list[tuple[int, int]] = pos_train_tuples + neg_train_tuples
         train_doc_index_and_qa_index_tuples = np.asarray(
             train_doc_index_and_qa_index_tuples
         )
 
-        n_train = len(train_doc_index_and_qa_index_tuples)
-        total_update_steps = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
-        warmup_steps = int(total_update_steps * warmup_ratio)
+        n_train: int = len(train_doc_index_and_qa_index_tuples)
+        total_update_steps: int = n_train * max_epoch // (batch_size * gradient_accumulation_steps)
+        warmup_steps: int = int(total_update_steps * warmup_ratio)
 
         logger.info(f"Number of training QAs (all): {n_pos_train} (pos) + {n_neg_train_before_sampling} (neg) = {n_pos_train + n_neg_train_before_sampling}")
         logger.info(f"Number of training QAs (after negative sampling): {n_pos_train} (pos) + {n_neg_train_after_sampling} (neg) = {n_pos_train + n_neg_train_after_sampling}")
@@ -493,28 +498,28 @@ class MAQATrainer:
         logger.info("Total update steps: %d" % total_update_steps)
         logger.info("Warmup steps: %d" % warmup_steps)
 
-        optimizer = get_optimizer2(
+        optimizer: torch.optim.Optimizer = get_optimizer2(
             model=extractor.model,
             bert_learning_rate=bert_learning_rate,
             task_learning_rate=task_learning_rate,
             adam_eps=adam_eps,
         )
-        scheduler = get_scheduler2(
+        scheduler: torch.optim.lr_scheduler.LambdaLR = get_scheduler2(
             optimizer=optimizer,
             total_update_steps=total_update_steps,
             warmup_steps=warmup_steps
         )
 
-        writer_train = jsonlines.Writer(
+        writer_train: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["train_losses_path"], "w"),
             flush=True
         )
-        writer_dev = jsonlines.Writer(
+        writer_dev: jsonlines.Writer = jsonlines.Writer(
             open(self.paths["dev_evals_path"], "w"),
             flush=True
         )
 
-        bestscore_holder = BestScoreHolder(scale=1.0)
+        bestscore_holder: BestScoreHolder = BestScoreHolder(scale=1.0)
         bestscore_holder.init()
 
         ##################
@@ -523,7 +528,7 @@ class MAQATrainer:
 
         # Evaluate the extractor
         if use_official_evaluation:
-            scores = self.official_evaluate(
+            scores: dict[str, Any] | None = self.official_evaluate(
                 extractor=extractor,
                 documents=dev_documents,
                 split="dev",
@@ -557,17 +562,19 @@ class MAQATrainer:
         # Training Loop
         ##################
 
+        bert_param: list[Parameter]
+        task_param: list[Parameter]
         bert_param, task_param = extractor.model.get_params()
         extractor.model.zero_grad()
-        step = 0
-        batch_i = 0
+        step: int = 0
+        batch_i: int = 0
 
         # Variables for reporting
-        loss_accum = 0.0
-        acc_accum = 0.0
-        accum_count = 0
+        loss_accum: float = 0.0
+        acc_accum: float = 0.0
+        accum_count: int = 0
 
-        progress_bar = tqdm(total=total_update_steps, desc="training steps")
+        progress_bar: tqdm = tqdm(total=total_update_steps, desc="training steps")
 
         for epoch in range(1, max_epoch + 1):
 
@@ -582,17 +589,19 @@ class MAQATrainer:
                 batch_i += 1
 
                 # Initialize loss
-                batch_loss = 0.0
-                batch_acc = 0.0
-                actual_batchsize = 0
+                batch_loss: float = 0.0
+                batch_acc: float = 0.0
+                actual_batchsize: int = 0
 
                 for (doc_i, qa_i) in train_doc_index_and_qa_index_tuples[
                     perm[instance_i: instance_i + batch_size]
                 ]:
-                    doc_i = int(doc_i)
-                    qa_i = int(qa_i)
+                    doc_i: int = int(doc_i)
+                    qa_i: int = int(qa_i)
 
                     # Forward and compute loss
+                    one_loss: torch.Tensor
+                    one_acc: float
                     one_loss, one_acc = extractor.compute_loss(
                         document=train_documents[doc_i],
                         qa_index=qa_i
@@ -659,7 +668,7 @@ class MAQATrainer:
                     # Report
                     ##################
 
-                    report = {
+                    report: dict[str, Any] = {
                         "step": step,
                         "epoch": epoch,
                         "step_progress": "%d/%d" % (step, total_update_steps),
@@ -719,7 +728,7 @@ class MAQATrainer:
                     logger.info(utils.pretty_format_dict(scores))
 
                     # Update the best validation score
-                    did_update = bestscore_holder.compare_scores(
+                    did_update: bool = bestscore_holder.compare_scores(
                         scores["standard"]["f1"],
                         epoch
                     )
@@ -762,7 +771,7 @@ class MAQATrainer:
         # Apply the extractor
         result_documents: list[Document] = []
         for document in tqdm(documents, desc="extraction steps"):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
@@ -772,7 +781,7 @@ class MAQATrainer:
             return
 
         # Calculate the evaluation scores
-        scores = evaluation.docre.fscore(
+        scores: dict[str, Any] = evaluation.docre.fscore(
             pred_path=self.paths[f"{split}_pred_path"],
             gold_path=self.paths[f"{split}_gold_path"],
             skip_intra_inter=skip_intra_inter,
@@ -801,13 +810,13 @@ class MAQATrainer:
         # Apply the extractor
         result_documents: list[Document] = []
         for document in tqdm(documents, desc="extraction steps"):
-            result_document = extractor.extract(document=document)
+            result_document: Document = extractor.extract(document=document)
             result_documents.append(result_document)
 
         # Save the prediction results
         utils.write_json(self.paths[f"{split}_pred_path"], result_documents)
 
-        triples = evaluation.docre.to_official(
+        triples: list[dict[str, Any]] = evaluation.docre.to_official(
             input_path=self.paths[f"{split}_pred_path"],
             output_path=
             self.paths[f"{split}_pred_path"].replace(".json", ".official.json")
@@ -817,10 +826,10 @@ class MAQATrainer:
             return
 
         # Calculate the evaluation scores
-        original_data_dir = supplemental_info["original_data_dir"]
-        train_file_name = supplemental_info["train_file_name"]
-        dev_file_name = supplemental_info[f"{split}_file_name"]
-        scores = evaluation.docre.official_evaluate(
+        original_data_dir: str = supplemental_info["original_data_dir"]
+        train_file_name: str = supplemental_info["train_file_name"]
+        dev_file_name: str = supplemental_info[f"{split}_file_name"]
+        scores: dict[str, Any] = evaluation.docre.official_evaluate(
             triples=triples,
             original_data_dir=original_data_dir,
             train_file_name=train_file_name,
@@ -865,74 +874,56 @@ class MAQAModel(nn.Module):
 
     def __init__(
         self,
-        bert_pretrained_model_name_or_path,
-        max_seg_len,
-        entity_dict,
-        dataset_name,
-        dropout_rate,
-        vocab_answer,
-        loss_function_name,
-        focal_loss_gamma=None,
-        possible_head_entity_types=None,
-        possible_tail_entity_types=None,
-        use_mention_as_canonical_name=False,
+        bert_pretrained_model_name_or_path: str,
+        max_seg_len: int,
+        entity_dict: dict[str, EntityPage],
+        dataset_name: str,
+        dropout_rate: float,
+        vocab_answer: dict[str, int],
+        loss_function_name: str,
+        focal_loss_gamma: float | None = None,
+        possible_head_entity_types: list[str] | None = None,
+        possible_tail_entity_types: list[str] | None = None,
+        use_mention_as_canonical_name: bool = False,
         device: str = "cuda",
-    ):
-        """
-        Parameters
-        ----------
-        bert_pretrained_model_name_or_path : str
-        max_seg_len : int
-        entity_dict : dict[str, EntityPage]
-        dataset_name : str
-        dropout_rate : float
-        vocab_answer : dict[str, int]
-        loss_function_name : str
-        focal_loss_gamma : float | None
-            by default None
-        possible_head_entity_types : list[str] | None
-            by default None
-        possible_tail_entity_types : list[str] | None
-            by default None
-        use_mention_as_canonical_name : bool
-            by default False
-        device : str
-        """
+    ) -> None:
         super().__init__()
 
         ########################
         # Hyper parameters
         ########################
 
-        self.bert_pretrained_model_name_or_path = bert_pretrained_model_name_or_path
-        self.max_seg_len = max_seg_len
-        self.entity_dict = entity_dict
-        self.dataset_name = dataset_name
-        self.dropout_rate = dropout_rate
-        self.vocab_answer = vocab_answer
-        self.loss_function_name = loss_function_name
-        self.focal_loss_gamma = focal_loss_gamma
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
-        self.use_mention_as_canonical_name = use_mention_as_canonical_name
-        self.device = device
+        self.bert_pretrained_model_name_or_path: str = bert_pretrained_model_name_or_path
+        self.max_seg_len: int = max_seg_len
+        self.entity_dict: dict[str, EntityPage] = entity_dict
+        self.dataset_name: str = dataset_name
+        self.dropout_rate: float = dropout_rate
+        self.vocab_answer: dict[str, int] = vocab_answer
+        self.loss_function_name: str = loss_function_name
+        self.focal_loss_gamma: float | None = focal_loss_gamma
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
+        self.use_mention_as_canonical_name: bool = use_mention_as_canonical_name
+        self.device: str = device
 
-        self.n_answers = len(self.vocab_answer)
+        self.n_answers: int = len(self.vocab_answer)
 
         ########################
         # Components
         ########################
 
         # BERT, tokenizer
+        self.bert: PreTrainedModel
+        self.tokenizer: PreTrainedTokenizer
         self.bert, self.tokenizer = self._initialize_bert_and_tokenizer(
             pretrained_model_name_or_path=self.bert_pretrained_model_name_or_path
         )
 
         # Dimensionality
-        self.hidden_dim = self.bert.config.hidden_size
+        self.hidden_dim: int = self.bert.config.hidden_size
 
         # QA
-        self.mlp = make_mlp(
+        self.mlp: nn.Linear | nn.Sequential = make_mlp(
             input_dim=2 * self.hidden_dim,
             hidden_dims=2 * self.hidden_dim,
             output_dim=self.n_answers,
@@ -943,7 +934,7 @@ class MAQAModel(nn.Module):
         # Preprocessor
         ######
 
-        self.preprocessor = MAQAPreprocessor(
+        self.preprocessor: MAQAPreprocessor = MAQAPreprocessor(
             tokenizer=self.tokenizer,
             max_seg_len=self.max_seg_len,
             entity_dict=self.entity_dict,
@@ -959,7 +950,7 @@ class MAQAModel(nn.Module):
         ######
 
         if self.loss_function_name == "cross_entropy":
-            self.loss_function = nn.CrossEntropyLoss(reduction="none")
+            self.loss_function: nn.CrossEntropyLoss | FocalLoss = nn.CrossEntropyLoss(reduction="none")
         elif self.loss_function_name == "focal_loss":
             self.loss_function = FocalLoss(
                 gamma=self.focal_loss_gamma,
@@ -968,21 +959,15 @@ class MAQAModel(nn.Module):
         else:
             raise Exception(f"Invalid loss_function: {self.loss_function_name}")
 
-    def _initialize_bert_and_tokenizer(self, pretrained_model_name_or_path):
-        """
-        Parameters
-        ----------
-        pretrained_model_name_or_path : str
-
-        Returns
-        -------
-        tuple[AutoModel, AutoTokenizer]
-        """
-        bert = AutoModel.from_pretrained(
+    def _initialize_bert_and_tokenizer(
+        self,
+        pretrained_model_name_or_path: str
+    ) -> tuple[PreTrainedModel, PreTrainedTokenizer]:
+        bert: PreTrainedModel = AutoModel.from_pretrained(
             pretrained_model_name_or_path,
             return_dict=True
         )
-        tokenizer = AutoTokenizer.from_pretrained(
+        tokenizer: PreTrainedTokenizer = AutoTokenizer.from_pretrained(
             pretrained_model_name_or_path,
             additional_special_tokens=None
         )
@@ -992,21 +977,16 @@ class MAQAModel(nn.Module):
     # For optimization
     ########################
 
-    def get_params(self, named=False):
-        """
-        Parameters
-        ----------
-        named : bool
-            by default False
-
-        Returns
-        -------
-        tuple[list[tuple[str, Any]], list[tuple[str, Any]]]
-        """
+    def get_params(self, named: bool = False) -> tuple[
+        list[Parameter | tuple[str, Parameter]],
+        list[Parameter | tuple[str, Parameter]]
+    ]:
+        bert_based_param: list[Parameter | tuple[str, Parameter]]
+        task_param: list[Parameter | tuple[str, Parameter]]
         bert_based_param, task_param = [], []
         for name, param in self.named_parameters():
             if name.startswith('bert'):
-                to_add = (name, param) if named else param
+                to_add: Parameter | tuple[str, Parameter] = (name, param) if named else param
                 bert_based_param.append(to_add)
             else:
                 to_add = (name, param) if named else param
@@ -1017,31 +997,16 @@ class MAQAModel(nn.Module):
     # Forward pass
     ################
 
-    def preprocess(self, document):
-        """
-        Parameters
-        ----------
-        document : Document
-
-        Returns
-        -------
-        dict[str, Any]
-        """
+    def preprocess(self, document: Document) -> dict[str, Any]:
         return self.preprocessor.preprocess(document=document)
 
-    def tensorize(self, preprocessed_data, qa_index, compute_loss):
-        """
-        Parameters
-        ----------
-        preprocessed_data : dict[str, Any]
-        qa_index : int
-        compute_loss : bool
-
-        Returns
-        -------
-        dict[str, Any]
-        """
-        model_input = {}
+    def tensorize(
+        self,
+        preprocessed_data: dict[str, Any],
+        qa_index: int,
+        compute_loss: bool
+    ) -> dict[str, Any]:
+        model_input: dict[str, Any] = {}
 
         model_input["compute_loss"] = compute_loss
 
@@ -1077,32 +1042,23 @@ class MAQAModel(nn.Module):
 
     def forward(
         self,
-        segments_id,
-        segments_mask,
-        segments_token_type_id,
-        compute_loss,
-        gold_answer_labels=None
-    ):
+        segments_id: torch.Tensor,
+        segments_mask: torch.Tensor,
+        segments_token_type_id: torch.Tensor,
+        compute_loss: bool,
+        gold_answer_labels: torch.Tensor | None = None
+    ) -> ModelOutput:
         """
-        Parameters
+        Shapes
         ----------
-        segments_id : torch.Tensor
-            shape of (n_segments, max_seg_len)
-        segments_mask : torch.Tensor
-            shape of (n_segments, max_seg_len)
-        segments_token_type_id : torch.Tensor
-            shape of (n_segments, max_seg_len)
-        compute_loss : bool
-        gold_answer_labels : torch.Tensor | None
-            shape of (1,); by default None
-
-        Returns
-        -------
-        ModelOutput
+        segments_id : (n_segments, max_seg_len)
+        segments_mask : (n_segments, max_seg_len)
+        segments_token_type_id : (n_segments, max_seg_len)
+        gold_answer_labels : (1,)
         """
         # Encode tokens by BERT
         # (n_segments, max_seg_len, hidden_dim)
-        segments_vec = self.encode_tokens(
+        segments_vec: torch.Tensor = self.encode_tokens(
             segments_id=segments_id,
             segments_mask=segments_mask,
             segments_token_type_id=segments_token_type_id
@@ -1110,20 +1066,20 @@ class MAQAModel(nn.Module):
 
         # Compute segment vectors
         # (n_segments, 2 * hidden_dim)
-        segment_vectors = self.compute_segment_vectors(
+        segment_vectors: torch.Tensor = self.compute_segment_vectors(
             segments_vec=segments_vec,
             segments_mask=segments_mask
         )
 
         # Compute a document vector
         # (1, 2 * hidden_dim)
-        document_vector = self.compute_document_vector(
+        document_vector: torch.Tensor = self.compute_document_vector(
             segment_vectors=segment_vectors
         )
 
         # Compute logits by MLP
         # (1, n_answers)
-        logits = self.compute_logits_by_mlp(document_vector=document_vector)
+        logits: torch.Tensor = self.compute_logits_by_mlp(document_vector=document_vector)
 
         if not compute_loss:
             return ModelOutput(
@@ -1132,14 +1088,14 @@ class MAQAModel(nn.Module):
 
         # Compute loss
         # (1,)
-        loss = self.loss_function(logits, gold_answer_labels)
+        loss: torch.Tensor = self.loss_function(logits, gold_answer_labels)
         loss = loss.sum() # Scalar
 
         # Compute accuracy
         # (1,)
-        pred_answer_labels = torch.argmax(logits, dim=1)
+        pred_answer_labels: torch.Tensor = torch.argmax(logits, dim=1)
         # (1,)
-        acc = (pred_answer_labels == gold_answer_labels).to(torch.float)
+        acc: torch.Tensor | float = (pred_answer_labels == gold_answer_labels).to(torch.float)
         acc = acc.sum().item() # Scalar
 
         return ModelOutput(
@@ -1152,27 +1108,25 @@ class MAQAModel(nn.Module):
     # Subfunctions
     ################
 
-    def encode_tokens(self, segments_id, segments_mask, segments_token_type_id):
+    def encode_tokens(
+        self,
+        segments_id: torch.Tensor,
+        segments_mask: torch.Tensor,
+        segments_token_type_id: torch.Tensor
+    ) -> torch.Tensor:
         """
-        Parameters
+        Shapes
         ----------
-        segments_id : torch.Tensor
-            shape of (n_segments, max_seg_len)
-        segments_mask : torch.Tensor
-            shape of (n_segments, max_seg_len)
-        segments_token_type_id : torch.Tensor
-            shape of (n_segments, max_seg_len)
-
-        Returns
-        -------
-        torch.Tensor
-            shape of (n_segments, max_seg_len, hidden_dim)
+        segments_id : (n_segments, max_seg_len)
+        segments_mask : (n_segments, max_seg_len)
+        segments_token_type_id : (n_segments, max_seg_len)
+        Output : (n_segments, max_seg_len, hidden_dim)
         """
         # Check
         # assert max_seg_len == self.max_seg_len
 
         # Encode segments by BERT
-        bert_output = self.bert(
+        bert_output: ModelOutput = self.bert(
             input_ids=segments_id,
             attention_mask=segments_mask,
             token_type_ids=segments_token_type_id,
@@ -1180,71 +1134,59 @@ class MAQAModel(nn.Module):
             output_hidden_states=False
         )
         # (n_segments, max_seg_len, hidden_dim)
-        segments_vec = bert_output["last_hidden_state"]
+        segments_vec: torch.Tensor = bert_output["last_hidden_state"]
 
         return segments_vec
 
-    def compute_segment_vectors(self, segments_vec, segments_mask):
+    def compute_segment_vectors(
+        self,
+        segments_vec: torch.Tensor,
+        segments_mask: torch.Tensor
+    ) -> torch.Tensor:
         """
-        Parameters
+        Shapes
         ----------
-        segments_vec : torch.Tensor
-            shape of (n_segments, max_seg_len, hidden_dim)
-        segments_mask : torch.Tensor
-            shape of (n_segments, max_seg_len)
-
-        Returns
-        -------
-        torch.Tensor
-            shape of (n_segments, 2 * hidden_dim)
+        segments_vec : (n_segments, max_seg_len, hidden_dim)
+        segments_mask : (n_segments, max_seg_len)
+        Output : (n_segments, 2 * hidden_dim)
         """
         # Get [CLS] embeddings
         # (n_segments, hidden_dim)
-        cls_vectors = segments_vec[:, 0, :]
+        cls_vectors: torch.Tensor = segments_vec[:, 0, :]
 
         # Get average embeddings
         # (n_segments, max_seg_len, hidden_dim)
-        avg_vectors = segments_vec * segments_mask.unsqueeze(-1)
+        avg_vectors: torch.Tensor = segments_vec * segments_mask.unsqueeze(-1)
         # (n_segments, hidden_dim)
         avg_vectors = avg_vectors.sum(dim=1)
         # (n_segments, 1)
-        n_tokens_for_each_seg = segments_mask.sum(dim=1).unsqueeze(-1)
+        n_tokens_for_each_seg: torch.Tensor = segments_mask.sum(dim=1).unsqueeze(-1)
         # (n_segments, hidden_dim)
         avg_vectors = avg_vectors / n_tokens_for_each_seg
 
         # (n_segments, 2 * hidden_dim)
-        segment_vectors = torch.cat([cls_vectors, avg_vectors], dim=1)
+        segment_vectors: torch.Tensor = torch.cat([cls_vectors, avg_vectors], dim=1)
         return segment_vectors
 
-    def compute_document_vector(self, segment_vectors):
+    def compute_document_vector(self, segment_vectors: torch.Tensor) -> torch.Tensor:
         """
-        Parameters
+        Shapes
         ----------
-        segment_vectors : torch.Tensor
-            shape of (n_segments, 2 * hidden_dim)
-
-        Returns
-        -------
-        torch.Tensor
-            shape of (1, 2 * hidden_dim)
+        segment_vectors : (n_segments, 2 * hidden_dim)
+        Output : (1, 2 * hidden_dim)
         """
         # (n_segments, 2 * hidden_dim) -> (1, 2 * hidden_dim)
-        document_vector = segment_vectors.logsumexp(dim=0).unsqueeze(0)
+        document_vector: torch.Tensor = segment_vectors.logsumexp(dim=0).unsqueeze(0)
         return document_vector
 
-    def compute_logits_by_mlp(self, document_vector):
+    def compute_logits_by_mlp(self, document_vector: torch.Tensor) -> torch.Tensor:
         """
-        Parameters
+        Shapes
         ----------
-        document_vector : torch.Tensor
-            shape of (1, 2 * hidden_dim)
-
-        Returns
-        -------
-        torch.Tensor
-            shape of (1, n_answers)
+        document_vector : (1, 2 * hidden_dim)
+        Output : (1, n_answers)
         """
-        logits = self.mlp(document_vector) # (1, n_answers)
+        logits: torch.Tensor = self.mlp(document_vector) # (1, n_answers)
         return logits
 
 
@@ -1252,40 +1194,25 @@ class MAQAPreprocessor:
 
     def __init__(
         self,
-        tokenizer,
-        max_seg_len,
-        entity_dict,
-        dataset_name,
-        vocab_answer,
-        possible_head_entity_types=None,
-        possible_tail_entity_types=None,
-        use_mention_as_canonical_name=False
-    ):
-        """
-        Parameters
-        ----------
-        tokenizer : PreTrainedTokenizer
-        max_seg_len : int
-        entity_dict : dict[str, EntityPage]
-        dataset_name : str
-        vocab_answer: dict[str, int]
-        possible_head_entity_types : list[str] | None
-            by default None
-        possible_tail_entity_types : list[str] | None
-            by default None
-        use_mention_as_canonical_name : bool
-            by default False
-        """
-        self.tokenizer = tokenizer
-        self.max_seg_len = max_seg_len
-        self.entity_dict = entity_dict
-        self.dataset_name = dataset_name
-        self.vocab_answer = vocab_answer
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
-        self.use_mention_as_canonical_name = use_mention_as_canonical_name
+        tokenizer: PreTrainedTokenizer,
+        max_seg_len: int,
+        entity_dict: dict[str, EntityPage],
+        dataset_name: str,
+        vocab_answer: dict[str, int],
+        possible_head_entity_types: list[str] | None = None,
+        possible_tail_entity_types: list[str] | None = None,
+        use_mention_as_canonical_name: bool = False
+    ) -> None:
+        self.tokenizer: PreTrainedTokenizer = tokenizer
+        self.max_seg_len: int = max_seg_len
+        self.entity_dict: dict[str, EntityPage] = entity_dict
+        self.dataset_name: str = dataset_name
+        self.vocab_answer: dict[str, int] = vocab_answer
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
+        self.use_mention_as_canonical_name: bool = use_mention_as_canonical_name
 
-        self.qa_generator = QAGenerator(
+        self.qa_generator: QAGenerator = QAGenerator(
             dataset_name=self.dataset_name,
             entity_dict=self.entity_dict,
             possible_head_entity_types=self.possible_head_entity_types,
@@ -1293,17 +1220,8 @@ class MAQAPreprocessor:
             use_mention_as_canonical_name=self.use_mention_as_canonical_name
         )
 
-    def preprocess(self, document):
-        """
-        Parameters
-        ----------
-        document : Document
-
-        Returns
-        -------
-        dict[str, Any]
-        """
-        preprocessed_data = OrderedDict()
+    def preprocess(self, document: Document) -> dict[str, Any]:
+        preprocessed_data: dict[str, Any] = OrderedDict()
 
         #####
         # doc_key: str
@@ -1315,24 +1233,24 @@ class MAQAPreprocessor:
 
         preprocessed_data["doc_key"] = document["doc_key"]
 
-        sentences = [s.split() for s in document["sentences"]]
+        sentences: list[list[str]] = [s.split() for s in document["sentences"]]
         preprocessed_data["sentences"] = sentences
 
-        mentions = [
+        mentions: list[MentionTuple] = [
             MentionTuple(None, m["name"], m["entity_type"], m["entity_id"])
             for m in document["mentions"]
         ]
         preprocessed_data["mentions"] = mentions
 
-        entities = [
+        entities: list[EntityTuple] = [
             EntityTuple(e["mention_indices"], e["entity_type"], e["entity_id"])
             for e in document["entities"]
         ]
         preprocessed_data["entities"] = entities
 
-        with_supervision = True if "relations" in document else False
+        with_supervision: bool = True if "relations" in document else False
         if with_supervision:
-            relations = [
+            relations: list[TripleTuple] = [
                 TripleTuple(r["arg1"], r["relation"], r["arg2"])
                 for r in document["relations"]
             ]
@@ -1342,17 +1260,17 @@ class MAQAPreprocessor:
         # qas: list[QATuple]
         #####
 
-        qas = self.qa_generator.generate(document=document) # list[QATuple]
+        qas: list[QATuple] = self.qa_generator.generate(document=document) # list[QATuple]
         preprocessed_data["qas"] = qas
 
         #####
-        # mention_index_to_entity_index: list[int]
+        # mention_index_to_entity_index: list[int | None]
         #####
 
         # Mention index to entity index
         # NOTE: Although a single mention may belong to multiple entities,
         #   we assign only one entity index to each mention
-        mention_index_to_entity_index = [None] * len(mentions) # list[int]
+        mention_index_to_entity_index: list[int | None] = [None] * len(mentions) # list[int | None]
         for entity_i, entity in enumerate(entities):
             for mention_i in entity.mention_indices:
                 mention_index_to_entity_index[mention_i] = entity_i
@@ -1367,8 +1285,12 @@ class MAQAPreprocessor:
         # segments_token_type_id: list[list[int]]
         #####
 
-        qa_index_to_bert_input = [] # list[dict[str, Any]]
+        qa_index_to_bert_input: list[dict[str, Any]] = [] # list[dict[str, Any]]
         for qa in qas:
+            segments: list[list[str]]
+            segments_id: list[list[int]]
+            segments_mask: list[list[int]]
+            segments_token_type_id: list[list[int]]
             (
                 segments,
                 segments_id,
@@ -1378,7 +1300,7 @@ class MAQAPreprocessor:
                 sentences=sentences,
                 question=qa.question
             )
-            bert_input = {}
+            bert_input: dict[str, Any] = {}
             bert_input["segments"] = segments
             bert_input["segments_id"] = segments_id
             bert_input["segments_mask"] = segments_mask
@@ -1391,7 +1313,7 @@ class MAQAPreprocessor:
         #####
 
         if with_supervision:
-            gold_answer_labels = [
+            gold_answer_labels: list[int] = [
                 self.vocab_answer[qa.answer]
                 for qa in qas
             ] # list[int]
@@ -1403,21 +1325,14 @@ class MAQAPreprocessor:
     # Subfunctions
     #####
 
-    def tokenize_and_split(self, sentences, question):
-        """
-        Parameters
-        ----------
-        sentences: list[list[str]]
+    def tokenize_and_split(
+        self,
+        sentences: list[list[str]],
         question: list[str]
-
-        Returns
-        -------
-        tuple[list[list[str]], list[list[int]], list[list[int]],
-            list[list[int]]]
-        """
-        first_seq = " ".join(question)
-        second_seq = " ".join(utils.flatten_lists(sentences))
-        inputs = self.tokenizer(
+    ) -> tuple[list[list[str]], list[list[int]], list[list[int]], list[list[int]]]:
+        first_seq: str = " ".join(question)
+        second_seq: str = " ".join(utils.flatten_lists(sentences))
+        inputs: BatchEncoding = self.tokenizer(
             first_seq,
             second_seq,
             max_length=self.max_seg_len,
@@ -1425,13 +1340,13 @@ class MAQAPreprocessor:
             truncation="only_second",
             return_overflowing_tokens=True
         )
-        segments_id = inputs["input_ids"] # list[list[int]]
-        segments = [
+        segments_id: list[list[int]] = inputs["input_ids"] # list[list[int]]
+        segments: list[list[str]] = [
             self.tokenizer.convert_ids_to_tokens(seg)
             for seg in inputs["input_ids"]
         ] # list[list[str]]
-        segments_mask = inputs["attention_mask"] # list[list[int]]
-        segments_token_type_id = inputs["token_type_ids"] # list[list[int]]
+        segments_mask: list[list[int]] = inputs["attention_mask"] # list[list[int]]
+        segments_token_type_id: list[list[int]] = inputs["token_type_ids"] # list[list[int]]
         return (
             segments,
             segments_id,
@@ -1444,60 +1359,51 @@ class QAGenerator:
 
     def __init__(
         self,
-        dataset_name,
-        entity_dict,
-        possible_head_entity_types=None,
-        possible_tail_entity_types=None,
-        use_mention_as_canonical_name=False
-    ):
-        self.dataset_name = dataset_name
-        self.entity_dict = entity_dict
-        self.possible_head_entity_types = possible_head_entity_types
-        self.possible_tail_entity_types = possible_tail_entity_types
-        self.use_mention_as_canonical_name = use_mention_as_canonical_name
-        self.templates = TRIPLE_TO_QUESTION_TEMPLATES[self.dataset_name]
+        dataset_name: str,
+        entity_dict: dict[str, EntityPage],
+        possible_head_entity_types: list[str] | None = None,
+        possible_tail_entity_types: list[str] | None = None,
+        use_mention_as_canonical_name: bool = False
+    ) -> None:
+        self.dataset_name: str = dataset_name
+        self.entity_dict: dict[str, EntityPage] = entity_dict
+        self.possible_head_entity_types: list[str] | None = possible_head_entity_types
+        self.possible_tail_entity_types: list[str] | None = possible_tail_entity_types
+        self.use_mention_as_canonical_name: bool = use_mention_as_canonical_name
+        self.templates: dict[str, str] = TRIPLE_TO_QUESTION_TEMPLATES[self.dataset_name]
 
-    def generate(self, document):
-        """
-        Parameters
-        ----------
-        document : Document
+    def generate(self, document: Document) -> list[QATuple]:
+        qas: list[QATuple] = [] # list[QATuple]
+        false_negative_triples: list[tuple[str, str, str]] = []
 
-        Returns
-        -------
-        list[QATuple]
-        """
-        qas = [] # list[QATuple]
-        false_negative_triples = []
-
-        entities = document["entities"]
+        entities: list[Entity] = document["entities"]
         if "relations" in document:
-            with_supervision = True
-            relations = document["relations"]
+            with_supervision: bool = True
+            relations: list[Triple] = document["relations"]
         else:
             with_supervision = False
 
         # Generate a canonical name list for entities for template-based generation
         # An entity type list will be used for type-based filtering (dataset specific)
-        entity_names = [] # list[str]
-        entity_types = [] # list[str]
+        entity_names: list[str] = [] # list[str]
+        entity_types: list[str] = [] # list[str]
         for e_i in range(len(entities)):
-            entity_id = entities[e_i]["entity_id"] # str
+            entity_id: str = entities[e_i]["entity_id"] # str
             if self.use_mention_as_canonical_name:
-                m_i = entities[e_i]["mention_indices"][0]
-                canonical_name = document["mentions"][m_i]["name"]
+                m_i: int = entities[e_i]["mention_indices"][0]
+                canonical_name: str = document["mentions"][m_i]["name"]
             else:
-                epage = self.entity_dict[entity_id] # dict
+                epage: EntityPage = self.entity_dict[entity_id] # dict
                 canonical_name = epage["canonical_name"] # str
-            entity_type = entities[e_i]["entity_type"] # str
+            entity_type: str = entities[e_i]["entity_type"] # str
             entity_names.append(canonical_name)
             entity_types.append(entity_type)
 
         # `not_include_entity_pairs` will be used for filtering
-        not_include_entity_pairs = None
+        not_include_entity_pairs: list[tuple[int, int]] | None = None
         if "not_include_pairs" in document:
             # List[(int, int)]
-            epairs = [
+            epairs: list[tuple[int, int]] = [
                 (epair["arg1"], epair["arg2"])
                 for epair in document["not_include_pairs"]
             ]
@@ -1519,8 +1425,8 @@ class QAGenerator:
                     and
                     (self.possible_tail_entity_types is not None)
                 ):
-                    head_entity_type = entity_types[head_entity_i]
-                    tail_entity_type = entity_types[tail_entity_i]
+                    head_entity_type: str = entity_types[head_entity_i]
+                    tail_entity_type: str = entity_types[tail_entity_i]
                     if not (
                         (head_entity_type in self.possible_head_entity_types)
                         and
@@ -1535,7 +1441,7 @@ class QAGenerator:
                         continue
 
                 if with_supervision:
-                    gold_rels = self.find_relations(
+                    gold_rels: list[str] = self.find_relations(
                         arg1=head_entity_i,
                         arg2=tail_entity_i,
                         relations=relations
@@ -1546,7 +1452,7 @@ class QAGenerator:
                 # since gold triples for relations not written in `templates` cannot be predicted (i.e., always false negative).
                 for relation in self.templates.keys():
                     # Generate a question
-                    question = self.templates[relation].replace(
+                    question: str = self.templates[relation].replace(
                         HEAD_ENTITY_SLOT, entity_names[head_entity_i]
                     ).replace(
                         TAIL_ENTITY_SLOT, entity_names[tail_entity_i]
@@ -1554,12 +1460,12 @@ class QAGenerator:
                     # Generate the answer
                     if with_supervision:
                         if relation in gold_rels:
-                            answer = "Yes"
+                            answer: str = "Yes"
                         else:
                             answer = "No"
                     # QA instance
                     if with_supervision:
-                        qa = QATuple(
+                        qa: QATuple = QATuple(
                                 TripleTuple(
                                     int(head_entity_i),
                                     relation,
@@ -1581,7 +1487,7 @@ class QAGenerator:
                     qas.append(qa)
                 if with_supervision:
                     # `false_negative_rels` cannot be generated
-                    false_negative_rels \
+                    false_negative_rels: set[str] \
                         = set(gold_rels) - set(self.templates.keys())
                     # We record such false-negative triples
                     if len(false_negative_rels) > 0:
@@ -1601,19 +1507,8 @@ class QAGenerator:
                 logger.warning(f"{x}")
         return qas
 
-    def find_relations(self, arg1, arg2, relations):
-        """
-        Parameters
-        ----------
-        arg1 : int
-        arg2 : int
-        relations : list[dict[str, int|str]]
-
-        Returns
-        -------
-        List[str]
-        """
-        rels = []
+    def find_relations(self, arg1: int, arg2: int, relations: list[Triple]) -> list[str]:
+        rels: list[str] = []
         for triple in relations:
             if triple["arg1"] == arg1 and triple["arg2"] == arg2:
                 rels.append(triple["relation"])

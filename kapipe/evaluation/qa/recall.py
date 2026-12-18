@@ -9,16 +9,16 @@ def recall(
     gold_path: str | list[QuestionWithAnswer],
     exact_match: bool = False
 ) -> dict[str, Any]:
-    scores = {}
+    scores: dict[str, Any] = {}
 
     # Load
     if isinstance(pred_path, str):
-        pred_answers = utils.read_json(pred_path)
+        pred_answers: list[QuestionWithAnswer] = utils.read_json(pred_path)
     else:
         pred_answers = pred_path
     assert isinstance(pred_answers, list)
     if isinstance(gold_path, str):
-        gold_answers = utils.read_json(gold_path)
+        gold_answers: list[QuestionWithAnswer] = utils.read_json(gold_path)
     else:
         gold_answers = gold_path
     assert isinstance(gold_answers, list)
@@ -42,15 +42,15 @@ def _recall(
     gold_answers: list[QuestionWithAnswer],
     exact_match: bool
 ) -> dict[str, int | float]:
-    scores = {}
+    scores: dict[str, int | float] = {}
 
     # Initialize accumulators
-    total_count = 0
-    total_count_correct = 0
+    total_count: int | float = 0
+    total_count_correct: int | float = 0
 
     for pred_answer, gold_answer in zip(pred_answers, gold_answers):
         # Normalize the predicted answer
-        pred_answer_str = pred_answer["output_answer"].lower()
+        pred_answer_str: str = pred_answer["output_answer"].lower()
 
         # Collect synonyms for each gold answer
         index_to_synonyms: dict[int, list[str]] = {}
@@ -58,10 +58,10 @@ def _recall(
         for gold_answer_item in gold_answer_items:
             if gold_answer_item["answer_type"] == "list":
                 # Normalize the gold-answer synonym
-                gold_answer_str = gold_answer_item["answer"].lower()
+                gold_answer_str: str = gold_answer_item["answer"].lower()
 
                 # Initialize the list of synonyms for this gold answer
-                list_index = gold_answer_item["list_index"]
+                list_index: int = gold_answer_item["list_index"]
                 if list_index not in index_to_synonyms:
                     index_to_synonyms[list_index] = []
 

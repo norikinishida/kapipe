@@ -11,7 +11,7 @@ from ..datatypes import (
 from .base import BaseEDReranker
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class IdenticalEntityReranker(BaseEDReranker):

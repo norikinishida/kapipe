@@ -15,7 +15,7 @@ from ..datatypes import (
 from .base import BaseEDRetriever
 
 
-logger = logging.getLogger(__name__)
+logger: logging.Logger = logging.getLogger(__name__)
 
 
 class MentionNameEntityRetriever(BaseEDRetriever):
@@ -36,7 +36,7 @@ class MentionNameEntityRetriever(BaseEDRetriever):
 
         # Skip prediction if no mention appears
         if len(document["mentions"]) == 0:
-           result_document = copy.deepcopy(document)
+           result_document: Document = copy.deepcopy(document)
            result_document["entities"] = []
            candidate_entities_for_doc = {
               "doc_key": result_document["doc_key"],
@@ -47,7 +47,7 @@ class MentionNameEntityRetriever(BaseEDRetriever):
         # Assign mention names as the Entity ID
         mentions: list[Mention] = []
         for mention in document["mentions"]:
-            entity_id = mention["name"].lower()
+            entity_id: str = mention["name"].lower()
             mentions.append({"entity_id": entity_id})
 
         # Transform to entity-level entity IDs

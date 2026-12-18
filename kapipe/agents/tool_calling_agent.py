@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import json
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 from .. import utils
 from ..llms.base import BaseLLM
@@ -75,20 +75,20 @@ class ToolCallingAgent:
             raise TypeError("temperature must be a number.")
 
         # Validate the tool names
-        tool_names = [tool.name for tool in tools]
+        tool_names: list[str] = [tool.name for tool in tools]
         if len(tool_names) != len(set(tool_names)):
             raise ValueError("Tool names must be unique.")
 
         # Store the externally initialized components
-        self.llm = llm
-        self.tools = {
+        self.llm: BaseLLM = llm
+        self.tools: dict[str, Tool] = {
             tool.name: tool
             for tool in tools
         }
 
         # Load the prompt template
-        self.prompt_template_name_or_path = prompt_template_name_or_path
-        self.prompt_template = utils.read_prompt_template(
+        self.prompt_template_name_or_path: str = prompt_template_name_or_path
+        self.prompt_template: str = utils.read_prompt_template(
             prompt_template_name_or_path=self.prompt_template_name_or_path,
             prompt_template_package_name="kapipe.agents.prompt_templates",
         )
@@ -108,9 +108,9 @@ class ToolCallingAgent:
             )
 
         # Store the execution settings
-        self.max_steps = max_steps
-        self.temperature = float(temperature)
-        self.fallback_answer = fallback_answer
+        self.max_steps: int = max_steps
+        self.temperature: float = float(temperature)
+        self.fallback_answer: str = fallback_answer
 
     def infer(
         self,
@@ -138,21 +138,21 @@ class ToolCallingAgent:
         # Execute at most max_steps LLM decisions
         for _ in range(self.max_steps):
             # Build a prompt from the input, Tool specifications, and current trajectory
-            llm_input = self._build_llm_input(trajectory=trajectory)
+            llm_input: str = self._build_llm_input(trajectory=trajectory)
 
             # Ask the LLM to select a Tool or return a final answer
-            llm_output = self.llm.generate(
+            llm_output: str = self.llm.generate(
                 prompt=llm_input,
                 temperature=self.temperature,
             )
 
             # Parse and validate the JSON action returned by the LLM
-            action = self._parse_action(llm_output=llm_output)
+            action: dict[str, Any] = self._parse_action(llm_output=llm_output)
 
             # Execute the selected Tool when more information is required
             if action["action_type"] == "use_tool":
-                tool_name = action["tool_name"]
-                tool_input = action["tool_input"]
+                tool_name: str = action["tool_name"]
+                tool_input: Any = action["tool_input"]
 
                 # Validate the selected tool
                 if tool_name not in self.tools:
@@ -161,10 +161,10 @@ class ToolCallingAgent:
                     )
 
                 # Resolve the selected Tool
-                tool = self.tools[tool_name]
+                tool: Tool = self.tools[tool_name]
 
                 # Execute the Tool with the input
-                tool_output = tool.run(tool_input=tool_input)
+                tool_output: Any = tool.run(tool_input=tool_input)
 
                 # Ensure that the Tool result can be included in later JSON prompts
                 self._ensure_json_serializable(
@@ -188,7 +188,7 @@ class ToolCallingAgent:
                 continue
 
             # Read the answer after the validated finish action
-            final_answer = action["answer"]
+            final_answer: str = action["answer"]
 
             # Record the complete final-answer step
             agent_step: AgentStep = AgentStep(
@@ -214,7 +214,7 @@ class ToolCallingAgent:
         """Build an LLM prompt from the current execution trajectory."""
 
         # Convert Tool specifications into a JSON-compatible prompt representation
-        tool_specifications = [
+        tool_specifications: list[dict[str, Any]] | str = [
             {
                 "name": tool.name,
                 "description": tool.description,
@@ -230,7 +230,7 @@ class ToolCallingAgent:
         )
 
         # Convert the previous steps into a JSON-compatible prompt representation
-        execution_trajectory = [
+        execution_trajectory: list[dict[str, Any]] | str = [
             {
                 "step": step_i + 1,
                 "thought": agent_step.thought,
@@ -249,7 +249,7 @@ class ToolCallingAgent:
         )
 
         # Insert the serialized Tool specifications and execution context
-        llm_input = self.prompt_template.format(
+        llm_input: str = self.prompt_template.format(
             initial_input=trajectory.initial_input,
             tool_specifications=tool_specifications,
             execution_trajectory=execution_trajectory,
@@ -269,7 +269,7 @@ class ToolCallingAgent:
 
         # Parse the complete output
         try:
-            parsed_output = json.loads(llm_output)
+            parsed_output: dict[str, Any] = json.loads(llm_output)
         except json.JSONDecodeError as error:
             raise ValueError(
                 "The LLM output must be exactly one valid JSON object."
@@ -284,7 +284,7 @@ class ToolCallingAgent:
             raise ValueError("The LLM output must contain action_type.")
 
         # Validate the thought
-        thought = parsed_output["thought"]
+        thought: str = parsed_output["thought"]
         if not isinstance(thought, str):
             raise TypeError("thought must be a string.")
         if not thought.strip():
@@ -292,7 +292,7 @@ class ToolCallingAgent:
 
         # Validate the tool-use action
         if parsed_output["action_type"] == "use_tool":
-            expected_fields = {
+            expected_fields: set[str] = {
                 "thought",
                 "action_type",
                 "tool_name",
@@ -305,13 +305,13 @@ class ToolCallingAgent:
                 )
 
             # Validate the tool name
-            tool_name = parsed_output["tool_name"]
+            tool_name: str = parsed_output["tool_name"]
             if not isinstance(tool_name, str):
                 raise TypeError("tool_name must be a string.")
             if not tool_name.strip():
                 raise ValueError("tool_name must not be empty.")
 
-            return cast(dict[str, Any], parsed_output)
+            return parsed_output
 
         # Validate the final-answer action
         if parsed_output["action_type"] == "finish":
@@ -330,7 +330,7 @@ class ToolCallingAgent:
             if not isinstance(parsed_output["answer"], str):
                 raise TypeError("answer must be a string.")
 
-            return cast(dict[str, Any], parsed_output)
+            return parsed_output
 
         # Validate that the action type is supported
         raise ValueError(

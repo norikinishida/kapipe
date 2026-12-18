@@ -2,6 +2,8 @@ import json
 from typing import Any
 
 from openai import OpenAI
+from openai.types import Batch, FileObject
+from openai.types.chat import ChatCompletion
 
 from tenacity import (
     retry,
@@ -13,8 +15,8 @@ from .base import BaseLLM
 
 
 # OpenAI Batch API limits
-OPENAI_BATCH_MAX_REQUESTS = 50000
-OPENAI_BATCH_MAX_BYTES = 200000000
+OPENAI_BATCH_MAX_REQUESTS: int = 50000
+OPENAI_BATCH_MAX_BYTES: int = 200000000
 
 
 class OpenAILLM(BaseLLM):
@@ -26,12 +28,12 @@ class OpenAILLM(BaseLLM):
         max_new_tokens: int,
     ) -> None:
 
-        self.provider = "openai"
+        self.provider: str = "openai"
 
-        self.model_name = model_name
-        self.max_new_tokens = max_new_tokens
+        self.model_name: str = model_name
+        self.max_new_tokens: int = max_new_tokens
 
-        self.client = OpenAI()
+        self.client: OpenAI = OpenAI()
 
     def __repr__(self) -> str:
         return (
@@ -49,7 +51,7 @@ class OpenAILLM(BaseLLM):
         """Generate text for the given prompt."""
 
         # Construct the request body for the OpenAI Chat Completion API
-        params = self.make_request_body(prompt=prompt, temperature=temperature)
+        params: dict[str, object] = self.make_request_body(prompt=prompt, temperature=temperature)
 
         # Call the generate_with_backoff function to handle retries and backoff
         return generate_with_backoff(
@@ -66,8 +68,8 @@ class OpenAILLM(BaseLLM):
 
         # Extract system and user prompts based on the input type
         if isinstance(prompt, str):
-            system_prompt = "You are a helpful assistant."
-            user_prompt = prompt
+            system_prompt: str = "You are a helpful assistant."
+            user_prompt: str = prompt
         else:
             system_prompt = prompt["system_prompt"]
             user_prompt = prompt["user_prompt"]
@@ -167,13 +169,13 @@ class OpenAILLM(BaseLLM):
             content: bytes = b"".join(request_lines)
 
             # Upload the request file for Batch API processing
-            input_file = self.client.files.create(
+            input_file: FileObject = self.client.files.create(
                 file=("requests.jsonl", content, "application/jsonl"),
                 purpose="batch",
             )
 
             # Submit the uploaded requests without waiting for completion
-            batch = self.client.batches.create(
+            batch: Batch = self.client.batches.create(
                 input_file_id=input_file.id,
                 endpoint="/v1/chat/completions",
                 completion_window="24h",
@@ -193,7 +195,7 @@ class OpenAILLM(BaseLLM):
         """
 
         # Preserve strict failure handling for existing callers
-        results = self.fetch_batch_with_request_errors(batch_ids=batch_ids)
+        results: list[dict[str, Any]] = self.fetch_batch_with_request_errors(batch_ids=batch_ids)
         generated_texts: list[str] = []
         for result in results:
             if result["error"] is not None:
@@ -215,7 +217,7 @@ class OpenAILLM(BaseLLM):
         results: list[dict[str, Any]] = []
         for batch_id in batch_ids:
             # Retrieve the batch status before downloading its output
-            batch = self.client.batches.retrieve(batch_id)
+            batch: Batch = self.client.batches.retrieve(batch_id)
 
             # Validate the batch status before fetching its responses
             if batch.status != "completed":
@@ -224,7 +226,7 @@ class OpenAILLM(BaseLLM):
             lines: list[str] = []
             for file_id in (batch.output_file_id, batch.error_file_id):
                 if file_id is not None:
-                    content = self.client.files.content(file_id).read()
+                    content: bytes = self.client.files.content(file_id).read()
                     lines.extend(content.decode("utf-8").splitlines())
 
             # Associate every success or failure with its submitted request ID
@@ -249,7 +251,7 @@ class OpenAILLM(BaseLLM):
                     result["error"] = json.dumps(record["response"], ensure_ascii=False)
                 else:
                     # Preserve empty or refused completions as explicit failures
-                    choices = record["response"]["body"]["choices"]
+                    choices: list[dict[str, Any]] = record["response"]["body"]["choices"]
                     if choices and isinstance(choices[0]["message"]["content"], str):
                         result["text"] = choices[0]["message"]["content"]
                     else:
@@ -283,10 +285,10 @@ def generate_with_backoff(
     """Submit the request and extract generated text with retries and backoff."""
 
     # Send the request to the OpenAI Chat Completion API and get the response
-    response = client.chat.completions.create(**params)
+    response: ChatCompletion = client.chat.completions.create(**params)
 
     # Extract the generated text from the first completion
-    generated_text = response.choices[0].message.content
+    generated_text: str | None = response.choices[0].message.content
 
     # Validate the generated text
     if generated_text is None:
